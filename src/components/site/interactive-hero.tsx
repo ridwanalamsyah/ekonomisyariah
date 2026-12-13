@@ -88,7 +88,7 @@ export function InteractiveHero({
         <dl className="mt-6 grid grid-cols-3 gap-3 border-t border-white/20 pt-4">
           {[s1, s2, s3].filter(Boolean).map((s) => (
             <div key={s.label} className="flex min-w-0 flex-col-reverse">
-              <dt className="truncate text-[13px] text-white/75">{s.label}</dt>
+              <dt className="truncate text-[13px] text-white/85">{s.label}</dt>
               <dd className="truncate text-[22px] font-bold leading-tight tracking-[-0.02em]">
                 <StatValue s={s} />
               </dd>

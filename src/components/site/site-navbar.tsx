@@ -114,11 +114,11 @@ export function SiteNavbar({ hidden = [] }: { hidden?: string[] }) {
             <Link
               href="/prodi"
               className="group flex shrink-0 items-center gap-2.5 rounded-full py-1 pr-2 transition-opacity hover:opacity-95"
-              aria-label={`${prodi.fullName}, beranda`}
             >
               <ProdiLogo
                 size={38}
                 priority
+                decorative
                 className="transition-transform duration-300 group-hover:scale-[1.04]"
               />
               <span className={cn("whitespace-nowrap text-[16px] font-bold tracking-[-0.015em] transition-colors", clear ? "text-white" : "text-label")}>
@@ -126,6 +126,7 @@ export function SiteNavbar({ hidden = [] }: { hidden?: string[] }) {
                 <span className={cn("ml-1.5 hidden font-medium sm:inline", clear ? "text-white/80" : "text-label-2")}>
                   {prodi.universityShort}
                 </span>
+                <span className="sr-only">, beranda</span>
               </span>
             </Link>
 

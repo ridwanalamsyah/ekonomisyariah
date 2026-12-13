@@ -7,12 +7,15 @@
  */
 
 import { NextResponse } from "next/server";
+import { requireEditor } from "@/lib/instagram/auth";
 import { generateCaption, type CaptionRequest } from "@/lib/ai/captions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
+  if (!(await requireEditor()))
+    return NextResponse.json({ error: "Silakan masuk terlebih dahulu." }, { status: 401 });
   let body: Partial<CaptionRequest>;
   try {
     body = await req.json();

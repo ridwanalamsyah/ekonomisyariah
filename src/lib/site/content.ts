@@ -1,5 +1,6 @@
 import { listContents, listMedia, listMembers } from "@/lib/data/provider";
 import type { ContentItem, MediaAsset, Member } from "@/lib/data/types";
+import { localizeImagesDeep } from "./archive-images";
 
 /**
  * Konten CMS yang tampil di website publik: hanya yang berstatus `published`,
@@ -34,7 +35,7 @@ export async function findPublishedNews(
 /** Map id → media untuk menampilkan cover konten tanpa query per item. */
 export async function getMediaMap(): Promise<Map<string, MediaAsset>> {
   const media = await listMedia();
-  return new Map(media.map((m) => [m.id, m]));
+  return new Map(media.map((m) => [m.id, localizeImagesDeep(m)]));
 }
 
 export function coverFor(

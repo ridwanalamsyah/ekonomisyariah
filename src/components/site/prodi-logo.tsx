@@ -7,10 +7,13 @@ export function ProdiLogo({
   size = 40,
   className,
   priority = false,
+  decorative = false,
 }: {
   size?: number;
   className?: string;
   priority?: boolean;
+  /** Logo di samping nama prodi: cukup dibaca sekali lewat teksnya. */
+  decorative?: boolean;
 }) {
   return (
     <span
@@ -22,7 +25,7 @@ export function ProdiLogo({
     >
       <Image
         src={prodi.logo}
-        alt={`Logo ${prodi.fullName} ${prodi.university}`}
+        alt={decorative ? "" : `Logo ${prodi.fullName} ${prodi.university}`}
         width={size}
         height={size}
         sizes={`${size}px`}

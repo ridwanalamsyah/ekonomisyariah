@@ -224,7 +224,7 @@ export default async function MahasiswaBaruPage() {
             ))}
           </ul>
           {mitra.length > 0 && (
-            <p className="mt-8 text-[16px] text-white/75">
+            <p className="mt-8 text-[16px] text-white/85">
               Belajar langsung bersama mitra:{" "}
               {mitra
                 .slice(0, 5)

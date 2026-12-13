@@ -128,7 +128,7 @@ export function CoverFallback() {
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-[#0f3d33] via-[#165b4c] to-[#0c2340] p-6 text-white">
       <ProdiLogo size={52} />
-      <span className="mt-2.5 text-[14px] font-semibold uppercase tracking-[0.1em] text-white/75">
+      <span className="mt-2.5 text-[14px] font-semibold uppercase tracking-[0.1em] text-white/85">
         Ekonomi Syariah · UIN SGD
       </span>
     </div>

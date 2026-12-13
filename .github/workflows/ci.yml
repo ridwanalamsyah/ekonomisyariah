@@ -1,0 +1,55 @@
+# Pemeriksaan otomatis setiap PR dan push ke main:
+# tipe kode → unit test → audit dependensi → build → E2E (smoke, CMS,
+# responsif, aksesibilitas, tautan, SEO, performa, keamanan).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Server uji memakai data contoh (tanpa DATABASE_URL) dan kata sandi khusus uji.
+      CMS_LOGIN_PASSWORD: uji-ci
+      AUTH_SECRET: ci-only-secret-not-used-in-production-123
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Cek tipe kode
+        run: pnpm typecheck
+      - name: Unit test
+        run: pnpm test:unit
+      - name: Audit keamanan dependensi
+        run: pnpm audit --prod --audit-level high
+      - name: Build
+        run: pnpm build
+      - name: Pasang browser
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Pengujian end-to-end
+        run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: laporan-playwright
+          path: playwright-report/
+          retention-days: 7

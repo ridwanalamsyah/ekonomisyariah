@@ -54,7 +54,7 @@ export default async function PenelitianPage() {
                     <ArrowUpRight
                       className={
                         i === 0
-                          ? "size-5 text-white/70"
+                          ? "size-5 text-white/85"
                           : "size-5 text-label-3 group-hover:text-accent"
                       }
                     />

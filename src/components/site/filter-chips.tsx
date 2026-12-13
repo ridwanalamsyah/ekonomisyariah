@@ -40,7 +40,7 @@ export function FilterChips({
               <span
                 className={cn(
                   "ml-1.5 tabular-nums",
-                  active ? "text-white/70" : "text-label-3",
+                  active ? "text-white/85" : "text-label-3",
                 )}
               >
                 {counts[o]}

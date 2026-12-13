@@ -3,6 +3,7 @@ import { getWebsiteContent } from "@/lib/data/provider";
 import { defaultWebsiteConfig } from "./defaults";
 import { isInactivePerson, normName } from "./names";
 import { websiteConfigSchema, type WebsiteConfig } from "./schema";
+import { localizeImagesDeep } from "./archive-images";
 
 const MISMATCHED_PERSON_EVENT_PHOTOS = new Set([
   "https://uinsgd.ac.id/wp-content/uploads/2026/06/IMG-20260603-WA0014-scaled.jpg",
@@ -446,12 +447,12 @@ export const getSite = cache(async (): Promise<WebsiteConfig> => {
     if (/^baik sekali$/i.test(site.identity.prodiAccreditation?.trim() ?? "")) {
       site.identity = { ...site.identity, prodiAccreditation: "Unggul" };
     }
-    return site;
+    return localizeImagesDeep(site);
   } catch {
-    return {
+    return localizeImagesDeep({
       ...defaultWebsiteConfig,
       pimpinan: fillPersonPhotos(defaultWebsiteConfig.pimpinan),
       dosen: fillPersonPhotos(defaultWebsiteConfig.dosen),
-    };
+    });
   }
 });

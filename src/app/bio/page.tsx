@@ -113,7 +113,7 @@ export default async function BioPage() {
                   <p className="text-[13px] font-medium text-foreground/85 line-clamp-2">
                     {c.title}
                   </p>
-                  <p className="mt-1 text-[13px] text-foreground/60">
+                  <p className="mt-1 text-[13px] text-foreground/70">
                     {formatLongDate(c.publishedAt ?? c.createdAt)}
                   </p>
                 </Link>
@@ -136,7 +136,7 @@ export default async function BioPage() {
                 className="rounded-2xl border border-foreground/8 bg-background/40 px-4 py-3 dark:border-white/8"
               >
                 <p className="text-[13px] font-medium text-foreground/85">{e.title}</p>
-                <p className="mt-1 text-[13px] text-foreground/60">
+                <p className="mt-1 text-[13px] text-foreground/70">
                   {formatLongDate(e.startsAt)} · {e.location}
                 </p>
               </li>
@@ -159,7 +159,7 @@ export default async function BioPage() {
         </section>
       )}
 
-      <footer className="mt-12 mb-4 text-center text-[13px] text-foreground/60">
+      <footer className="mt-12 mb-4 text-center text-[13px] text-foreground/70">
         © {new Date().getFullYear()} {config.name} ·{" "}
         <Link href="/" className="hover:text-foreground/75">
           Dashboard
@@ -192,15 +192,15 @@ function BioLinkButton({ link }: { link: { id: string; label: string; href: stri
           {link.label}
         </span>
         {link.hint && (
-          <span className="mt-0.5 block text-[13px] text-foreground/60">
+          <span className="mt-0.5 block text-[13px] text-foreground/70">
             {link.hint}
           </span>
         )}
       </span>
       {external ? (
-        <ExternalLink className="size-4 text-foreground/60 transition group-hover:text-foreground/70" strokeWidth={1.75} />
+        <ExternalLink className="size-4 text-foreground/70 transition group-hover:text-foreground/70" strokeWidth={1.75} />
       ) : (
-        <ArrowUpRight className="size-4 text-foreground/60 transition group-hover:text-foreground/70" strokeWidth={1.75} />
+        <ArrowUpRight className="size-4 text-foreground/70 transition group-hover:text-foreground/70" strokeWidth={1.75} />
       )}
     </a>
   );
@@ -218,7 +218,7 @@ function BioSectionTitle({
   return (
     <h2
       id={id}
-      className="flex items-center gap-1.5 text-[13px] font-medium uppercase tracking-[0.18em] text-foreground/60"
+      className="flex items-center gap-1.5 text-[13px] font-medium uppercase tracking-[0.18em] text-foreground/70"
     >
       {icon}
       {children}
@@ -246,7 +246,7 @@ function MagazineCard({ issue }: { issue: MagazineIssue }) {
               className="absolute inset-0 size-full object-cover transition-transform group-hover:scale-105"
             />
           ) : (
-            <div className="absolute inset-0 grid grid-cols-1 place-items-center text-foreground/60">
+            <div className="absolute inset-0 grid grid-cols-1 place-items-center text-foreground/70">
               <BookOpen className="size-8" strokeWidth={1.5} />
             </div>
           )}
@@ -255,7 +255,7 @@ function MagazineCard({ issue }: { issue: MagazineIssue }) {
           <p className="text-[13px] font-semibold leading-snug text-foreground/90 line-clamp-2">
             {issue.title}
           </p>
-          <p className="mt-0.5 text-[13px] uppercase tracking-[0.14em] text-foreground/60">
+          <p className="mt-0.5 text-[13px] uppercase tracking-[0.14em] text-foreground/70">
             {issue.period}
           </p>
           {issue.blurb && (
@@ -281,7 +281,7 @@ function HolidayCard({ holiday }: { holiday: Holiday }) {
       className={`rounded-2xl border px-3 py-2.5 text-left ${tone}`}
       aria-label={`${holiday.name} pada ${holiday.date}`}
     >
-      <p className="flex items-center gap-1 text-[13px] font-medium text-foreground/60">
+      <p className="flex items-center gap-1 text-[13px] font-medium text-foreground/70">
         {holiday.emoji && <span aria-hidden>{holiday.emoji}</span>}
         {holiday.kind === "hijriah" ? (
           <>Hijriah</>
@@ -296,11 +296,11 @@ function HolidayCard({ holiday }: { holiday: Holiday }) {
       <p className="mt-1 text-[13px] font-semibold leading-snug text-foreground/85 line-clamp-2">
         {holiday.name}
       </p>
-      <p className="mt-1 text-[13px] text-foreground/60">
+      <p className="mt-1 text-[13px] text-foreground/70">
         {formatLongDate(holiday.date)}
       </p>
       {holiday.hijriahLabel && (
-        <p className="mt-0.5 font-mono text-[13px] text-emerald-700 dark:text-emerald-300">
+        <p className="mt-0.5 font-mono text-[13px] text-emerald-700">
           {holiday.hijriahLabel}
         </p>
       )}

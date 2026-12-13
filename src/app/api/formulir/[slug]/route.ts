@@ -15,6 +15,8 @@ function limited(ip: string) {
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
   recent.push(now);
   hits.set(ip, recent);
+  if (hits.size > 5000)
+    for (const [k, v] of hits) if (now - (v[v.length - 1] ?? 0) > 60_000) hits.delete(k);
   return recent.length > 6;
 }
 

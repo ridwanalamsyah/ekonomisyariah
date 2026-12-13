@@ -267,7 +267,7 @@ export default async function AkademikPage() {
                 <h3 className="text-[18px] font-semibold text-white">
                   {c.title}
                 </h3>
-                <p className="mt-2 text-[16px] leading-[1.55] text-white/75">
+                <p className="mt-2 text-[16px] leading-[1.55] text-white/85">
                   {c.description}
                 </p>
               </div>
