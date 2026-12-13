@@ -7,7 +7,7 @@ import type { MediaAsset } from "@/lib/data/types";
 export const media: MediaAsset[] = [
   {
     id: "med-spms-2026",
-    url: "https://uinsgd.ac.id/wp-content/uploads/2026/06/IMG-20260611-WA00111-scaled.jpg",
+    url: "/prodi/arsip/img-20260611-wa00111-scaled.jpg",
     width: 1200,
     height: 675,
     type: "image",
@@ -21,7 +21,7 @@ export const media: MediaAsset[] = [
   },
   {
     id: "med-pkm-judol-2025",
-    url: "https://uinsgd.ac.id/wp-content/uploads/2026/08/IMG-20260805-WA0020.jpg",
+    url: "/prodi/arsip/img-20260805-wa0020.jpg",
     width: 1200,
     height: 675,
     type: "image",
@@ -35,7 +35,7 @@ export const media: MediaAsset[] = [
   },
   {
     id: "med-muamalat-2025",
-    url: "https://uinsgd.ac.id/wp-content/uploads/2026/04/IMG_20260416_202807-scaled.jpg",
+    url: "/prodi/arsip/img-20260416-202807-scaled.jpg",
     width: 1200,
     height: 675,
     type: "image",
@@ -49,7 +49,7 @@ export const media: MediaAsset[] = [
   },
   {
     id: "med-juleha-2025",
-    url: "https://uinsgd.ac.id/wp-content/uploads/2026/04/IMG_20260416_203512.jpg",
+    url: "/prodi/arsip/img-20260416-203512.jpg",
     width: 1200,
     height: 675,
     type: "image",
@@ -63,7 +63,7 @@ export const media: MediaAsset[] = [
   },
   {
     id: "med-sempro-2026",
-    url: "https://uinsgd.ac.id/wp-content/uploads/2026/10/IMG-20261006-WA0030-scaled.jpg",
+    url: "/prodi/arsip/img-20261006-wa0030-scaled.jpg",
     width: 1200,
     height: 675,
     type: "image",
@@ -77,7 +77,7 @@ export const media: MediaAsset[] = [
   },
   {
     id: "med-indragiri-2019",
-    url: "https://uinsgd.ac.id/wp-content/uploads/2026/04/IMG-20260416-WA0022.jpg",
+    url: "/prodi/arsip/img-20260416-wa0022.jpg",
     width: 1200,
     height: 675,
     type: "image",
@@ -91,7 +91,7 @@ export const media: MediaAsset[] = [
   },
   {
     id: "med-green-halal-2019",
-    url: "https://uinsgd.ac.id/wp-content/uploads/2026/04/IMG_20260416_203451.jpg",
+    url: "/prodi/arsip/img-20260416-203451.jpg",
     width: 1200,
     height: 675,
     type: "image",
@@ -105,7 +105,7 @@ export const media: MediaAsset[] = [
   },
   {
     id: "med-fgd-halal-2019",
-    url: "https://uinsgd.ac.id/wp-content/uploads/2026/06/IMG-20260603-WA0014-scaled.jpg",
+    url: "/prodi/arsip/img-20260603-wa0014-scaled.jpg",
     width: 1200,
     height: 675,
     type: "image",
@@ -119,7 +119,7 @@ export const media: MediaAsset[] = [
   },
   {
     id: "med-studium-2020",
-    url: "https://uinsgd.ac.id/wp-content/uploads/2026/06/IMG-20260624-WA0016.jpg",
+    url: "/prodi/arsip/img-20260624-wa0016.jpg",
     width: 1200,
     height: 675,
     type: "image",
@@ -133,7 +133,7 @@ export const media: MediaAsset[] = [
   },
   {
     id: "med-buletin-hmj-1",
-    url: "https://uinsgd.ac.id/wp-content/uploads/2026/04/IMG-20260416-WA0025-scaled.jpg",
+    url: "/prodi/arsip/img-20260416-wa0025-scaled.jpg",
     width: 1200,
     height: 675,
     type: "image",
@@ -147,7 +147,7 @@ export const media: MediaAsset[] = [
   },
   {
     id: "med-buletin-hmj-2",
-    url: "https://uinsgd.ac.id/wp-content/uploads/2026/06/IMG-20260611-WA00131-scaled.jpg",
+    url: "/prodi/arsip/img-20260611-wa00131-scaled.jpg",
     width: 1200,
     height: 675,
     type: "image",
@@ -161,7 +161,7 @@ export const media: MediaAsset[] = [
   },
   {
     id: "med-buletin-hmj-3",
-    url: "https://uinsgd.ac.id/wp-content/uploads/2023/12/IMG-20231212-WA0017.jpg",
+    url: "/prodi/arsip/img-20231212-wa0017.jpg",
     width: 1200,
     height: 675,
     type: "image",

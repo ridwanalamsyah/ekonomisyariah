@@ -17,8 +17,9 @@
  * session adapter from Auth.js works here without any special handling.
  */
 
-import { auth } from "@/auth";
-import { NextResponse } from "next/server";
+import { getToken } from "next-auth/jwt";
+import { NextResponse, type NextRequest } from "next/server";
+import { authSecret } from "@/auth";
 
 const PUBLIC_PREFIXES = [
   "/login",
@@ -79,9 +80,23 @@ const SHORT_LINKS: Record<string, string> = {
   "/prodi/alat/akad": "/prodi/alat",
 };
 
-export default auth((req) => {
+/**
+ * Cukup MEMBACA token sesi (tanpa menulis cookie). Pembungkus `auth()` dulu
+ * memperbarui cookie di setiap permintaan, termasuk prefetch halaman yang masih
+ * berjalan saat pengguna menekan "Keluar" — balasannya menghidupkan lagi sesi
+ * yang baru dihapus. Perpanjangan sesi tetap lewat /api/auth/session.
+ */
+async function hasSession(req: NextRequest): Promise<boolean> {
+  const secureCookie = [...req.cookies.getAll()].some((c) => c.name.startsWith("__Secure-authjs.session-token"));
+  try {
+    return Boolean(await getToken({ req, secret: authSecret, secureCookie }));
+  } catch {
+    return false;
+  }
+}
+
+export default async function proxy(req: NextRequest) {
   const { nextUrl, method } = req;
-  const isLoggedIn = !!req.auth;
   const path = nextUrl.pathname;
 
   // Domain utama langsung membuka website prodi; alamat /prodi dirapikan ke /.
@@ -104,17 +119,20 @@ export default auth((req) => {
   if (short) return NextResponse.redirect(new URL(short + nextUrl.search, nextUrl), 308);
 
   if (isPublic(path, method)) return;
-  if (isLoggedIn) return;
+  if (await hasSession(req)) return;
 
   // Send the user to /login with a callbackUrl so they bounce back after sign-in.
   const url = new URL("/login", nextUrl);
   url.searchParams.set("callbackUrl", path + nextUrl.search);
   return NextResponse.redirect(url);
-});
+}
 
 export const config = {
+  // /api/auth/* tidak lewat proxy: pembungkus auth() memperbarui cookie sesi di
+  // setiap permintaan, sehingga penghapusan cookie saat "Keluar" tertimpa token
+  // baru dan pengguna tidak benar-benar keluar.
   // Run on every route except Next.js internals and static assets.
   matcher: [
-    "/((?!_next/static|_next/image|_next/data|favicon\\.ico|(?!api/).*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|woff2?|ttf|otf|css|js|map)$).*)",
+    "/((?!api/auth/|_next/static|_next/image|_next/data|favicon\\.ico|(?!api/).*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|woff2?|ttf|otf|css|js|map)$).*)",
   ],
 };

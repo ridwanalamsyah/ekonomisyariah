@@ -53,7 +53,7 @@ const isProd = process.env.NODE_ENV === "production";
  * AUTH_SECRET dipakai kunci acak per proses: login tidak bisa dipalsukan (tapi
  * sesi tidak awet sampai AUTH_SECRET diisi), dan website publik tetap jalan.
  */
-const authSecret =
+export const authSecret =
   readEnv("AUTH_SECRET", "NEXTAUTH_SECRET") ??
   (isProd ? randomBytes(32).toString("hex") : "humas-eksyar-cms-local-dev-secret");
 if (isProd && !readEnv("AUTH_SECRET", "NEXTAUTH_SECRET")) {
