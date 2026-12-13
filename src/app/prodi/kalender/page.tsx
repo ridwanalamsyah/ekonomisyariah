@@ -96,7 +96,7 @@ export default async function KalenderPage() {
                       {d.title}
                     </span>
                     {d.description && (
-                      <span className="block text-[14px] text-white/75">
+                      <span className="block text-[14px] text-white/85">
                         {d.description}
                       </span>
                     )}
@@ -121,11 +121,11 @@ export default async function KalenderPage() {
                   {list.map((k, i) => {
                     const st = kalenderStatus(k, today);
                     return (
-                      <Reveal
+                      <li
                         key={`${k.kegiatan}-${i}`}
                         className="relative pb-6 last:pb-0"
                       >
-                        <li>
+                        <Reveal>
                           <span
                             aria-hidden
                             className={cn(
@@ -180,8 +180,8 @@ export default async function KalenderPage() {
                               </a>
                             )}
                           </div>
-                        </li>
-                      </Reveal>
+                        </Reveal>
+                      </li>
                     );
                   })}
                 </ol>

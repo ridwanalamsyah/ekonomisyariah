@@ -6,6 +6,7 @@
  */
 
 import { NextResponse } from "next/server";
+import { requireEditor } from "@/lib/instagram/auth";
 import { restoreCaptionVersion } from "@/lib/data/provider";
 
 export const runtime = "nodejs";
@@ -16,6 +17,8 @@ interface RestoreBody {
 }
 
 export async function POST(req: Request) {
+  if (!(await requireEditor()))
+    return NextResponse.json({ error: "Silakan masuk terlebih dahulu." }, { status: 401 });
   let body: RestoreBody;
   try {
     body = (await req.json()) as RestoreBody;

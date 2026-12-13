@@ -37,7 +37,7 @@ export function DeadlineCard({
         <span
           className={cn(
             "shrink-0 rounded-full px-2.5 py-1 text-[14px] font-bold",
-            t.open ? "bg-sand text-navy" : "bg-hairline text-label-3",
+            t.open ? "bg-sand text-navy" : "bg-hairline text-label-2",
           )}
         >
           {t.text}

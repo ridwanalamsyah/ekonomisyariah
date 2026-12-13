@@ -131,7 +131,7 @@ export function GaleriGrid({ items }: { items: Galeri[] }) {
             >
               {current.caption}
               {current.date && (
-                <span className="text-white/55">
+                <span className="text-white/75">
                   {" "}
                   · {formatLongDate(current.date)}
                 </span>

@@ -50,3 +50,8 @@ bun.lockb
 # Local deploy script
 deploy.pl
 
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/

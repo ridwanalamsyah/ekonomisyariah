@@ -16,7 +16,7 @@ export function KurikulumTabs({ years }: { years: KurikulumYear[] }) {
         <div
           role="tablist"
           aria-label="Tahun kurikulum"
-          className="inline-flex rounded-full bg-[#e8e8ed] p-1"
+          className="inline-flex rounded-full bg-mist p-1 ring-1 ring-hairline"
         >
           {years.map((y, i) => (
             <button

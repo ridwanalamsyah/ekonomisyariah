@@ -79,10 +79,10 @@
   --color-sky: #e2f1ee;
   --color-label: #14201a;
   --color-label-2: #4a5c54;
-  --color-label-3: #758a80;
+  --color-label-3: #5d7068;
   --color-hairline: rgba(20, 32, 26, 0.09);
-  --color-accent: #197a6f;
-  --color-accent-strong: #14635a;
+  --color-accent: #15675e;
+  --color-accent-strong: #11554d;
   --color-accent-soft: #e6f4f2;
   --color-teal-sky: #42918b;
   --color-amber: #eeb25f;
@@ -459,10 +459,10 @@ body {
      hijau muda (untuk tautan), jadi latarnya dipertahankan gelap agar
      teks putih tetap terbaca (mis. tombol "Hubungi Admin Jurusan"). */
   :is(.prodi-site, [data-site-theme]) .bg-accent {
-    background-color: #237a74;
+    background-color: #1a5f5a;
   }
   :is(.prodi-site, [data-site-theme]) .bg-accent:is(.hover\:bg-accent-strong, .hover\:bg-accent-hover):hover {
-    background-color: #1a5f5a;
+    background-color: #154e4a;
   }
 }
 

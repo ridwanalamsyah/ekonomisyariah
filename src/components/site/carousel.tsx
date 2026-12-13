@@ -44,6 +44,8 @@ export function Carousel({
       <div
         ref={ref}
         onScroll={update}
+        tabIndex={0}
+        aria-label={`${label}, geser untuk melihat lainnya`}
         className="flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth pb-4 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style={{
           paddingInline: 0,

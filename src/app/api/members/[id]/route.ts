@@ -18,6 +18,9 @@ interface Params {
 }
 
 export async function GET(_req: NextRequest, { params }: Params) {
+  const session = await auth();
+  if (!session?.user?.email)
+    return NextResponse.json({ error: "Silakan masuk terlebih dahulu." }, { status: 401 });
   const { id } = await params;
   const member = await getMember(id);
   if (!member) {

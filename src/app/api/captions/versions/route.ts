@@ -8,6 +8,7 @@
  */
 
 import { NextResponse } from "next/server";
+import { requireEditor } from "@/lib/instagram/auth";
 import {
   createCaptionVersion,
   listCaptionVersions,
@@ -18,6 +19,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
+  if (!(await requireEditor()))
+    return NextResponse.json({ error: "Silakan masuk terlebih dahulu." }, { status: 401 });
   const url = new URL(req.url);
   const contentId = url.searchParams.get("contentId");
   if (!contentId) {
@@ -49,6 +52,8 @@ interface CreateBody {
 }
 
 export async function POST(req: Request) {
+  if (!(await requireEditor()))
+    return NextResponse.json({ error: "Silakan masuk terlebih dahulu." }, { status: 401 });
   let body: CreateBody;
   try {
     body = (await req.json()) as CreateBody;

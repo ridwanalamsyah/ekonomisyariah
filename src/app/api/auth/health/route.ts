@@ -7,6 +7,7 @@
 
 import { NextResponse } from "next/server";
 import { readAuthErrors } from "@/lib/auth-debug";
+import { requireEditor } from "@/lib/instagram/auth";
 
 function present(...names: string[]): boolean {
   for (const n of names) {
@@ -19,6 +20,16 @@ function present(...names: string[]): boolean {
 }
 
 export async function GET() {
+  // Detail lingkungan dan log error hanya untuk admin yang sudah masuk.
+  const me = await requireEditor().catch(() => null);
+  const isAdmin = me?.role === "admin";
+  if (!isAdmin) {
+    return NextResponse.json({
+      AUTH_SECRET: present("AUTH_SECRET", "NEXTAUTH_SECRET"),
+      GOOGLE_CLIENT_ID: present("AUTH_GOOGLE_ID", "GOOGLE_CLIENT_ID"),
+      DATABASE_URL: present("DATABASE_URL"),
+    });
+  }
   return NextResponse.json({
     AUTH_SECRET: present("AUTH_SECRET", "NEXTAUTH_SECRET"),
     AUTH_URL: process.env.AUTH_URL ?? process.env.NEXTAUTH_URL ?? null,

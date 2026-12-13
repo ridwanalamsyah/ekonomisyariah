@@ -85,8 +85,15 @@ export default auth((req) => {
   const path = nextUrl.pathname;
 
   // Domain utama langsung membuka website prodi; alamat /prodi dirapikan ke /.
-  if (path === "/") return NextResponse.rewrite(new URL("/prodi" + nextUrl.search, nextUrl));
-  if (path === "/prodi") return NextResponse.redirect(new URL("/" + nextUrl.search, nextUrl), 308);
+  // Penanda agar permintaan hasil rewrite tidak dialihkan balik ke "/" (loop
+  // redirect di server mandiri/`next start`, yang menjalankan proxy dua kali).
+  if (path === "/") {
+    const headers = new Headers(req.headers);
+    headers.set("x-eksyar-home", "1");
+    return NextResponse.rewrite(new URL("/prodi" + nextUrl.search, nextUrl), { request: { headers } });
+  }
+  if (path === "/prodi" && !req.headers.get("x-eksyar-home"))
+    return NextResponse.redirect(new URL("/" + nextUrl.search, nextUrl), 308);
   // /verifikasi/KODE (dari QR sertifikat) dan formulir cek kode.
   if (path === "/verifikasi/cek") {
     const kode = (nextUrl.searchParams.get("kode") ?? "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
@@ -108,6 +115,6 @@ export default auth((req) => {
 export const config = {
   // Run on every route except Next.js internals and static assets.
   matcher: [
-    "/((?!_next/static|_next/image|_next/data|favicon\\.ico|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|woff2?|ttf|otf|css|js|map)$).*)",
+    "/((?!_next/static|_next/image|_next/data|favicon\\.ico|(?!api/).*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|woff2?|ttf|otf|css|js|map)$).*)",
   ],
 };
