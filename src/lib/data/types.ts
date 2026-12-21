@@ -24,6 +24,7 @@ export type ISODateTime = string; // YYYY-MM-DDTHH:mm:ssZ
 export type Role =
   | "monitoring"
   | "anggota"
+  | "hmj"
   | "pengurus"
   | "ketua_divisi"
   | "sekjen"
@@ -34,6 +35,7 @@ export type Role =
 export const ROLE_LABEL: Record<Role, string> = {
   monitoring: "Pembina",
   anggota: "Penulis Buletin",
+  hmj: "Redaksi HMJ",
   pengurus: "Pengurus",
   ketua_divisi: "Koordinator",
   sekjen: "Sekretaris",
@@ -68,6 +70,7 @@ export type ContentChannel = "instagram" | "twitter" | "facebook" | "tiktok" | "
 
 export type ContentRubric =
   | "buletin_hmj"
+  | "kemahasiswaan"
   | "tausiyah_senin"
   | "eksyar_talks"
   | "bisnis_halal"
@@ -427,3 +430,35 @@ export interface PageViewRow {
   day: string;
   count: number;
 }
+
+/** Satu artikel di dalam edisi buletin, beserta nama penulis mahasiswanya. */
+export interface EditionArticle {
+  contentId: ID;
+  /** Nama penulis yang tampil di website (mahasiswa tidak harus punya akun). */
+  author: string;
+}
+
+/** Edisi Buletin Mahasiswa: kumpulan artikel yang diunggah dan terbit bersama. */
+export interface Edition {
+  id: ID;
+  /** Nomor edisi, mis. 3 → "Edisi 3". */
+  number: number;
+  slug: string;
+  /** Tema edisi. */
+  title: string;
+  description: string;
+  coverMediaId?: ID | null;
+  status: "draft" | "review" | "published";
+  articles: EditionArticle[];
+  createdBy: ID;
+  publishedAt?: ISODateTime | null;
+  createdAt: ISODateTime;
+  updatedAt: ISODateTime;
+}
+
+export type EditionInput = Pick<Edition, "number" | "title" | "description" | "articles" | "createdBy"> & {
+  coverMediaId?: ID | null;
+  status?: Edition["status"];
+};
+
+export type EditionPatch = Partial<Pick<Edition, "number" | "title" | "description" | "coverMediaId" | "status" | "articles" | "publishedAt">>;

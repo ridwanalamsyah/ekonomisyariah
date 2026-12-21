@@ -13,7 +13,7 @@ import {
   removePendingMember,
 } from "@/lib/data/provider";
 
-const ROLES = new Set(["monitoring", "anggota", "pengurus", "ketua_divisi", "sekjen", "admin"]);
+const ROLES = new Set(["monitoring", "anggota", "hmj", "pengurus", "ketua_divisi", "sekjen", "admin"]);
 
 async function requireAdmin() {
   const session = await auth();

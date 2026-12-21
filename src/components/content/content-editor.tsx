@@ -7,6 +7,7 @@ import { AlertTriangle, Check, ChevronDown, ImagePlus, Images, Loader2, Send, Sp
 import { Button } from "@/components/ui/button";
 import type { ContentChannel, ContentRubric, MediaAsset, Member, Rubric } from "@/lib/data/types";
 import { HASHTAG_BLOCK } from "@/lib/fixtures/contents";
+import { allowedRubrics, canPublish as canPublishRole, isStudentWriter } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
 import { uploadPhoto } from "@/lib/client/media-upload";
 import { RichEditor } from "./rich-editor";
@@ -20,7 +21,7 @@ interface Props {
   aiReady?: boolean;
 }
 
-type Kind = "kegiatan" | "buletin" | "pengumuman";
+type Kind = "kegiatan" | "buletin" | "kemahasiswaan" | "pengumuman";
 
 const KINDS: { value: Kind; label: string; hint: string; placeholder: string }[] = [
   {
@@ -38,12 +39,26 @@ const KINDS: { value: Kind; label: string; hint: string; placeholder: string }[]
       "Topik, gagasan utama, dan poin argumen. Contoh: Peran sukuk hijau untuk transisi energi. Poin: 1) ... 2) ... Sumber yang dipakai: ...",
   },
   {
+    value: "kemahasiswaan",
+    label: "Berita Kemahasiswaan",
+    hint: "Kegiatan, prestasi, dan program HMJ/mahasiswa.",
+    placeholder:
+      "Contoh: HMJ Ekonomi Syariah menggelar Sharia Business Camp, Sabtu 14 Desember 2026 di Aula FEBI. Diikuti 80 mahasiswa. Juara 1 business plan: ...",
+  },
+  {
     value: "pengumuman",
     label: "Pengumuman",
     hint: "Informasi resmi untuk mahasiswa.",
     placeholder: "Apa yang diumumkan, untuk siapa, batas waktu, dan cara/tautan pendaftaran.",
   },
 ];
+
+/** Rubrik tetap untuk tiap jenis; "kegiatan" memakai kategori pilihan. */
+const KIND_RUBRIC: Partial<Record<Kind, string>> = {
+  buletin: "buletin_hmj",
+  kemahasiswaan: "kemahasiswaan",
+  pengumuman: "pengumuman",
+};
 
 const field =
   "w-full rounded-xl border border-foreground/10 bg-white px-3.5 py-3 text-[15px] outline-none transition focus:border-brand-500/50 focus:ring-3 focus:ring-brand-500/10";
@@ -55,8 +70,10 @@ const field =
  */
 export function ContentEditor({ media, author, rubrics, defaultHashtags, aiReady = true }: Props) {
   const router = useRouter();
-  const isWriter = author.role === "anggota";
-  const canPublish = !["anggota", "monitoring", "pending"].includes(author.role);
+  const isWriter = isStudentWriter(author.role);
+  const canPublish = canPublishRole(author.role);
+  const allowed = allowedRubrics(author.role);
+  const kinds = KINDS.filter((k) => !allowed || allowed.includes(KIND_RUBRIC[k.value] ?? ""));
   const [pending, startTransition] = useTransition();
   const [writing, setWriting] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -66,7 +83,7 @@ export function ContentEditor({ media, author, rubrics, defaultHashtags, aiReady
 
   const [kind, setKind] = useState<Kind>(isWriter ? "buletin" : "kegiatan");
   const categories = useMemo(
-    () => rubrics.filter((r) => r.slug !== "buletin_hmj" && r.slug !== "pengumuman"),
+    () => rubrics.filter((r) => !["buletin_hmj", "pengumuman", "kemahasiswaan"].includes(r.slug)),
     [rubrics],
   );
   const [category, setCategory] = useState<string>(
@@ -83,7 +100,7 @@ export function ContentEditor({ media, author, rubrics, defaultHashtags, aiReady
   const [aiOpen, setAiOpen] = useState(true);
 
   const kindInfo = KINDS.find((k) => k.value === kind)!;
-  const rubric: ContentRubric = (kind === "buletin" ? "buletin_hmj" : kind === "pengumuman" ? "pengumuman" : category) as ContentRubric;
+  const rubric: ContentRubric = (KIND_RUBRIC[kind] ?? category) as ContentRubric;
   const byId = useMemo(() => new Map(library.map((m) => [m.id, m])), [library]);
 
   async function upload(files: FileList) {
@@ -245,8 +262,8 @@ export function ContentEditor({ media, author, rubrics, defaultHashtags, aiReady
         {/* Jenis */}
         <section className="rounded-2xl border border-foreground/10 bg-white p-5">
           <h2 className="text-[13px] font-semibold uppercase tracking-wide text-foreground/60">Jenis tulisan</h2>
-          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
-            {KINDS.filter((k) => !isWriter || k.value === "buletin").map((k) => (
+          <div className={cn("mt-3 grid grid-cols-1 gap-2", kinds.length === 2 ? "sm:grid-cols-2" : kinds.length === 3 ? "sm:grid-cols-3" : kinds.length > 3 && "sm:grid-cols-2")}>
+            {kinds.map((k) => (
               <button
                 key={k.value}
                 type="button"

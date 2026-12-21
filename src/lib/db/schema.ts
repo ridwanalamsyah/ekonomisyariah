@@ -378,3 +378,19 @@ export const pageViews = pgTable(
   },
   (t) => [primaryKey({ columns: [t.path, t.day] })],
 );
+
+/** Edisi Buletin Mahasiswa (artikel di contents, urutan + penulis di `articles`). */
+export const editions = pgTable("editions", {
+  id: text("id").primaryKey(),
+  number: integer("number").notNull(),
+  slug: text("slug").notNull(),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  coverMediaId: text("coverMediaId"),
+  status: text("status").notNull().default("draft"),
+  articles: jsonb("articles").$type<{ contentId: string; author: string }[]>().notNull().default(sql`'[]'::jsonb`),
+  createdBy: text("createdBy").notNull(),
+  publishedAt: text("publishedAt"),
+  createdAt: text("createdAt").notNull(),
+  updatedAt: text("updatedAt").notNull(),
+});

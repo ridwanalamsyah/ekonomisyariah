@@ -18,6 +18,7 @@ import { aiConfigured } from "@/lib/ai/gemini";
 import { auth } from "@/auth";
 import { findMemberByEmail } from "@/lib/data/provider";
 import { humanNumber, percent, formatDateTime, formatLongDate } from "@/lib/format/dates";
+import { canPublish } from "@/lib/auth/roles";
 
 interface Props { params: Promise<{ id: string }> }
 
@@ -162,7 +163,7 @@ export default async function ContentDetail({ params }: Props) {
           <InstagramPostStatus
             contentId={content.id}
             published={content.status === "published"}
-            canPost={!!me && me.role !== "anggota" && me.role !== "monitoring"}
+            canPost={!!me && canPublish(me.role)}
           />
 
           {content.metrics && (

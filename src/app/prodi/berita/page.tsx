@@ -13,6 +13,7 @@ import {
 } from "@/lib/site/content";
 import { cn } from "@/lib/utils";
 import { getSite } from "@/lib/site/get-site";
+import { editionIndex, publishedEditions } from "@/lib/site/buletin";
 
 export const metadata: Metadata = {
   title: "Berita & Buletin Mahasiswa",
@@ -25,6 +26,7 @@ export const revalidate = 300;
 const TABS = [
   { key: "semua", label: "Semua" },
   { key: "berita", label: "Prodi" },
+  { key: "kemahasiswaan", label: "Kemahasiswaan" },
   { key: "buletin_hmj", label: "Buletin Mahasiswa" },
   { key: "pengumuman", label: "Pengumuman" },
 ] as const;
@@ -39,6 +41,8 @@ export default async function BeritaPage({ searchParams }: Props) {
     getMediaMap(),
     getSite(),
   ]);
+  const editions = editionIndex(await publishedEditions(all));
+  const authorOf = (id: string) => editions.get(id)?.author;
 
   const announcements = all.filter(isAnnouncement);
   const news =
@@ -46,9 +50,11 @@ export default async function BeritaPage({ searchParams }: Props) {
       ? []
       : tab === "buletin_hmj"
         ? all.filter(isBuletinHmj)
-        : tab === "berita"
-          ? all.filter((n) => !isAnnouncement(n) && !isBuletinHmj(n))
-          : all.filter((n) => !isAnnouncement(n));
+        : tab === "kemahasiswaan"
+          ? all.filter((n) => n.rubric === "kemahasiswaan")
+          : tab === "berita"
+            ? all.filter((n) => !isAnnouncement(n) && !isBuletinHmj(n) && n.rubric !== "kemahasiswaan")
+            : all.filter((n) => !isAnnouncement(n));
   const [first, ...rest] = news;
 
   return (
@@ -87,6 +93,19 @@ export default async function BeritaPage({ searchParams }: Props) {
           ))}
         </nav>
 
+        {tab === "buletin_hmj" && (
+          <Link
+            href="/prodi/buletin"
+            className="mt-8 flex items-center justify-between gap-4 rounded-[20px] bg-accent px-6 py-5 text-white hover:bg-accent-strong"
+          >
+            <span>
+              <span className="block text-[18px] font-bold">Baca per edisi</span>
+              <span className="block text-[15px] text-white/90">Semua edisi Buletin Mahasiswa dalam satu halaman.</span>
+            </span>
+            <span aria-hidden className="text-[24px]">→</span>
+          </Link>
+        )}
+
         {tab === "pengumuman" && (
           <div className="mt-10 rounded-[20px] bg-canvas px-7 pt-3">
             <AnnouncementList items={announcements} />
@@ -96,13 +115,13 @@ export default async function BeritaPage({ searchParams }: Props) {
         {tab === "pengumuman" ? null : first ? (
           <>
             <Reveal className="mt-10">
-              <NewsCard item={first} cover={coverFor(first, media)} featured />
+              <NewsCard item={first} cover={coverFor(first, media)} authorName={authorOf(first.id)} featured />
             </Reveal>
             {rest.length > 0 && (
               <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {rest.map((n, i) => (
                   <Reveal key={n.id} delay={(i % 3) * 0.05}>
-                    <NewsCard item={n} cover={coverFor(n, media)} />
+                    <NewsCard item={n} cover={coverFor(n, media)} authorName={authorOf(n.id)} />
                   </Reveal>
                 ))}
               </div>

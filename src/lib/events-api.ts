@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { findMemberByEmail } from "@/lib/data/provider";
 import type { Event, Member } from "@/lib/data/types";
+import { canPublish } from "@/lib/auth/roles";
 
 const CATEGORIES = new Set<Event["category"]>([
   "kajian", "rapat", "kegiatan_publik", "kompetisi", "pelatihan", "agenda_internal", "perayaan",
@@ -14,7 +15,7 @@ export async function requireScheduler(): Promise<{ me: Member } | { error: Next
     return { error: NextResponse.json({ error: "Silakan masuk terlebih dahulu." }, { status: 401 }) };
   }
   const me = await findMemberByEmail(session.user.email);
-  if (!me || me.role === "anggota" || me.role === "monitoring" || me.role === "pending") {
+  if (!me || !canPublish(me.role)) {
     return { error: NextResponse.json({ error: "Anda tidak punya akses untuk mengatur jadwal." }, { status: 403 }) };
   }
   return { me };

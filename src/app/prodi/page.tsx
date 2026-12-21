@@ -25,6 +25,8 @@ import { HighlightCard } from "@/components/site/highlight-card";
 import { InteractiveHero } from "@/components/site/interactive-hero";
 import { MitraMarquee } from "@/components/site/mitra-marquee";
 import { CoverFallback, NewsCard } from "@/components/site/news-card";
+import { BuletinShowcase } from "@/components/site/buletin-showcase";
+import { looseBuletin, publishedEditions } from "@/lib/site/buletin";
 import { PrestasiCard } from "@/components/site/prestasi-card";
 import { SectionHeading } from "@/components/site/section-heading";
 import { SkripsiTrendExplorer } from "@/components/site/skripsi-trend-explorer";
@@ -66,7 +68,8 @@ export default async function ProdiHomePage() {
   const articles = news
     .filter((n) => !isAnnouncement(n) && !isBuletinHmj(n))
     .slice(0, 3);
-  const buletin = news.filter(isBuletinHmj).slice(0, 3);
+  const editions = await publishedEditions(news);
+  const loose = looseBuletin(news, editions);
   const upcoming = events
     .filter((e) => PUBLIC_EVENT_CATEGORIES.includes(e.category))
     .slice(0, 3);
@@ -231,55 +234,6 @@ export default async function ProdiHomePage() {
               ) : (
                 <p className="text-[16px] text-label-2">Belum ada berita.</p>
               )}
-
-              {buletin.length > 0 && (
-                <div>
-                  <div className="flex items-center justify-between border-b border-hairline pb-3">
-                    <h3 className="text-[18px] font-bold text-label">Buletin Mahasiswa</h3>
-                    <Link
-                      href="/prodi/berita?kategori=buletin_hmj"
-                      className="text-[14px] font-semibold text-accent hover:underline"
-                    >
-                      Semua buletin
-                    </Link>
-                  </div>
-                  <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5">
-                    {buletin.map((n) => {
-                      const cover = coverFor(n, media);
-                      return (
-                        <li key={n.id}>
-                          <Link
-                            href={`/prodi/berita/${n.slug}`}
-                            className="group flex gap-4 sm:flex-col sm:gap-0"
-                          >
-                            <div className="relative isolate aspect-square w-24 shrink-0 overflow-hidden rounded-2xl bg-mist sm:aspect-[4/3] sm:w-auto">
-                              {cover ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img
-                                  src={cover.url}
-                                  alt={cover.alt}
-                                  loading="lazy"
-                                  className="absolute inset-0 size-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-                                />
-                              ) : (
-                                <CoverFallback />
-                              )}
-                            </div>
-                            <div className="min-w-0 self-center sm:self-auto sm:pt-3">
-                              <p className="text-[13px] text-label-3">
-                                {formatLongDate(n.publishedAt ?? n.updatedAt)}
-                              </p>
-                              <p className="mt-0.5 line-clamp-3 text-[15px] font-semibold leading-snug text-label group-hover:text-accent">
-                                {n.title.replace(/^\[(?:Buletin\s+Artikel\s+HMJ|Buletin\s+HMJ)\]\s*/i, "")}
-                              </p>
-                            </div>
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              )}
             </div>
 
             <div className="flex min-w-0 flex-col gap-10">
@@ -333,6 +287,9 @@ export default async function ProdiHomePage() {
           </div>
         </div>
       </section>
+
+      {/* ─── 5b. Buletin Mahasiswa (edisi terbaru) ─────────────── */}
+      <BuletinShowcase edition={editions[0] ?? null} loose={loose} media={media} />
 
       {/* ─── 6. Pimpinan program studi ──────────────────────── */}
       {pimpinanProdi.length > 0 && (

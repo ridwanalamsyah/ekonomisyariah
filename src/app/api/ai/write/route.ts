@@ -4,19 +4,26 @@ import { getBrandingConfig, listMedia } from "@/lib/data/provider";
 import { AssistUnavailableError } from "@/lib/ai/assist";
 import { writePost, type WriteKind } from "@/lib/ai/write";
 import { requireEditor } from "@/lib/instagram/auth";
+import { canWriteRubric } from "@/lib/auth/roles";
 
 export const maxDuration = 60;
 
-const KINDS = new Set<WriteKind>(["kegiatan", "buletin", "pengumuman"]);
+const KINDS = new Set<WriteKind>(["kegiatan", "buletin", "pengumuman", "kemahasiswaan"]);
+const KIND_RUBRIC: Record<WriteKind, string> = {
+  kegiatan: "dokumentasi",
+  buletin: "buletin_hmj",
+  pengumuman: "pengumuman",
+  kemahasiswaan: "kemahasiswaan",
+};
 
 export async function POST(req: NextRequest) {
   const me = await requireEditor();
   if (!me) return NextResponse.json({ error: "Silakan masuk terlebih dahulu." }, { status: 401 });
   const body = (await req.json().catch(() => ({}))) as { kind?: string; context?: string; title?: string; mediaIds?: string[] };
   const kind = (KINDS.has(body.kind as WriteKind) ? body.kind : "kegiatan") as WriteKind;
-  // Penulis Buletin hanya menulis artikel buletin.
-  if (me.role === "anggota" && kind !== "buletin")
-    return NextResponse.json({ error: "Akun Penulis Buletin hanya bisa menulis Buletin Mahasiswa." }, { status: 403 });
+  // Akun mahasiswa hanya menulis rubrik miliknya.
+  if (!canWriteRubric(me.role, KIND_RUBRIC[kind]))
+    return NextResponse.json({ error: "Akun ini tidak bisa menulis jenis tulisan tersebut." }, { status: 403 });
   const context = String(body.context ?? "").trim();
   if (context.length < 20)
     return NextResponse.json({ error: "Tulis konteks minimal satu-dua kalimat dulu (apa, siapa, kapan, poin penting)." }, { status: 400 });

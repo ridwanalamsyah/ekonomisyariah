@@ -876,3 +876,50 @@ export async function listPageViews(sinceDay: string): Promise<import("./types")
     return day >= sinceDay ? [{ path, day, count }] : [];
   });
 }
+
+/* ------------------------------------------------------------------ */
+/* Edisi Buletin Mahasiswa                                             */
+/* ------------------------------------------------------------------ */
+
+const ged = globalThis as unknown as { __editions?: import("./types").Edition[] };
+const editionsStore: import("./types").Edition[] = (ged.__editions ??= []);
+
+export function editionSlug(number: number): string {
+  return `edisi-${number}`;
+}
+
+export async function listEditions(): Promise<import("./types").Edition[]> {
+  return editionsStore.slice().sort((a, b) => b.number - a.number);
+}
+
+export async function getEdition(idOrSlug: string): Promise<import("./types").Edition | null> {
+  return editionsStore.find((e) => e.id === idOrSlug || e.slug === idOrSlug) ?? null;
+}
+
+export async function createEdition(input: import("./types").EditionInput): Promise<import("./types").Edition> {
+  const now = new Date().toISOString();
+  const e: import("./types").Edition = {
+    id: `edn-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    number: input.number,
+    slug: editionSlug(input.number),
+    title: input.title,
+    description: input.description,
+    coverMediaId: input.coverMediaId ?? null,
+    status: input.status ?? "draft",
+    articles: input.articles,
+    createdBy: input.createdBy,
+    publishedAt: input.status === "published" ? now : null,
+    createdAt: now,
+    updatedAt: now,
+  };
+  editionsStore.push(e);
+  return e;
+}
+
+export async function updateEdition(id: string, patch: import("./types").EditionPatch): Promise<import("./types").Edition | null> {
+  const e = editionsStore.find((x) => x.id === id);
+  if (!e) return null;
+  Object.assign(e, patch, { updatedAt: new Date().toISOString() });
+  if (patch.number !== undefined) e.slug = editionSlug(patch.number);
+  return e;
+}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3,
+  BookOpen,
   CalendarDays,
   ExternalLink,
   FileText,
@@ -19,6 +20,7 @@ import { EksyarLogo } from "@/components/brand/eksyar-logo";
 import { Avatar } from "@/components/common/avatar";
 import { ROLE_LABEL, type Member } from "@/lib/data/types";
 import { cn } from "@/lib/utils";
+import { isStudentWriter } from "@/lib/auth/roles";
 
 type Item = { href: string; label: string; icon: LucideIcon; external?: boolean };
 
@@ -28,12 +30,13 @@ type Item = { href: string; label: string; icon: LucideIcon; external?: boolean 
  */
 export function groupsFor(role: Member["role"]): { title: string; items: Item[] }[] {
   // Penulis mahasiswa (HMJ & kontributor artikel)
-  if (role === "anggota") {
+  if (isStudentWriter(role)) {
     return [
       {
         title: "Menu",
         items: [
           { href: "/content", label: "Konten", icon: FileText },
+          ...(role === "hmj" ? [{ href: "/content/edisi", label: "Edisi buletin", icon: BookOpen }] : []),
           { href: "/media", label: "Media", icon: ImageIcon },
         ],
       },

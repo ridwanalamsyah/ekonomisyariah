@@ -8,6 +8,7 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { Pill } from "@/components/common/pill";
 import { formatLongDate, formatTime } from "@/lib/format/dates";
 import { MapPin, Users } from "lucide-react";
+import { canPublish } from "@/lib/auth/roles";
 
 export const metadata: Metadata = {
   title: "Jadwal",
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 
 export default async function EventsListPage() {
   const [events, me] = await Promise.all([listEvents(), getCurrentMember()]);
-  const canEdit = !["anggota", "monitoring", "pending"].includes(me.role);
+  const canEdit = canPublish(me.role);
   const upcoming = events
     .filter((e) => new Date(e.startsAt) >= new Date())
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));

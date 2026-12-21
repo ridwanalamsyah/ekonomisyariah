@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArticleBody } from "@/components/site/article-body";
 import { NewsCard } from "@/components/site/news-card";
 import { ShareBar } from "@/components/site/share-bar";
+import { editionIndex, publishedEditions } from "@/lib/site/buletin";
 import { formatLongDate } from "@/lib/format/dates";
 import {
   contentExcerpt,
@@ -53,16 +54,32 @@ export default async function BeritaDetailPage({ params }: Props) {
   if (!item) notFound();
 
   const cover = coverFor(item, media);
-  const author = members.get(item.authorId);
+  // Artikel edisi buletin: penulisnya mahasiswa (bukan akun pengunggah).
+  const inEdition = editionIndex(await publishedEditions(all)).get(item.id);
+  const author = inEdition ? undefined : members.get(item.authorId);
   const date = item.publishedAt ?? item.updatedAt;
   const text = stripProgramLine(item.body?.trim() || item.caption?.trim() || "");
   const readTime = estimateReadingTime(text);
   const cleanTitle = item.title.replace(/^\[(?:Buletin\s+Artikel\s+HMJ|Buletin\s+HMJ)\]\s*/i, "");
-  const related = all.filter((c) => c.id !== item.id).slice(0, 3);
+  const sameEdition = inEdition ? inEdition.edition.items.map((x) => x.item).filter((c) => c.id !== item.id) : [];
+  const related = (sameEdition.length ? sameEdition : all.filter((c) => c.id !== item.id)).slice(0, 3);
+  const relatedAuthor = (id: string) => inEdition?.edition.items.find((x) => x.item.id === id)?.author;
 
-  const authorName = author?.name || "Redaksi Eksyar";
-  const authorRole = author?.position || (item.rubric === "buletin_hmj" ? "Penulis Mahasiswa" : "Humas Prodi");
-  const authorBio = author?.bio || `Sivitas akademika Program Studi Ekonomi Syariah Fakultas Ekonomi dan Bisnis Islam UIN Sunan Gunung Djati Bandung.`;
+  const authorName = inEdition?.author || author?.name || "Redaksi Eksyar";
+  const authorRole = inEdition
+    ? "Penulis Mahasiswa"
+    : author?.position || (item.rubric === "buletin_hmj" ? "Penulis Mahasiswa" : "Humas Prodi");
+  const authorBio = inEdition
+    ? `Penulis Buletin Mahasiswa Edisi ${inEdition.edition.number}: ${inEdition.edition.title}. Mahasiswa Program Studi Ekonomi Syariah UIN Sunan Gunung Djati Bandung.`
+    : author?.bio || `Sivitas akademika Program Studi Ekonomi Syariah Fakultas Ekonomi dan Bisnis Islam UIN Sunan Gunung Djati Bandung.`;
+  const authorInitials =
+    author?.initials ||
+    authorName
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() ?? "")
+      .join("") ||
+    "ES";
 
   return (
     <>
@@ -75,6 +92,15 @@ export default async function BeritaDetailPage({ params }: Props) {
             <span>/</span>
             <span className="text-accent">{rubricLabel(item.rubric)}</span>
           </div>
+
+          {inEdition && (
+            <Link
+              href={`/prodi/buletin/${inEdition.edition.slug}`}
+              className="mt-4 inline-flex items-center gap-2 rounded-full bg-accent/10 px-3.5 py-1.5 text-[14px] font-semibold text-accent hover:bg-accent/15"
+            >
+              Buletin Mahasiswa Edisi {inEdition.edition.number}: {inEdition.edition.title}
+            </Link>
+          )}
 
           <h1 className="mt-4 text-[clamp(2.1rem,1.6rem+2.2vw,3.15rem)] font-bold leading-[1.15] tracking-[-0.025em] text-label text-balance">
             {cleanTitle}
@@ -92,7 +118,7 @@ export default async function BeritaDetailPage({ params }: Props) {
                 />
               ) : (
                 <div className="flex size-11 items-center justify-center rounded-xl bg-accent/12 text-[14px] font-bold text-accent ring-2 ring-accent/20">
-                  {author?.initials || "ES"}
+                  {authorInitials}
                 </div>
               )}
               <div>
@@ -158,7 +184,7 @@ export default async function BeritaDetailPage({ params }: Props) {
               />
             ) : (
               <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-accent/12 text-[18px] font-bold text-accent ring-2 ring-accent/25">
-                {author?.initials || "ES"}
+                {authorInitials}
               </div>
             )}
             <div className="flex-1 text-center sm:text-left">
@@ -206,7 +232,7 @@ export default async function BeritaDetailPage({ params }: Props) {
         <section className="bg-mist px-4 py-20 sm:px-6">
           <div className="mx-auto max-w-[1024px]">
             <h2 className="text-[24px] font-bold tracking-[-0.02em] text-label">
-              Artikel & Berita Terkait
+              {sameEdition.length ? `Artikel lain di Edisi ${inEdition?.edition.number}` : "Artikel & Berita Terkait"}
             </h2>
             <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {related.map((n) => (
@@ -215,6 +241,7 @@ export default async function BeritaDetailPage({ params }: Props) {
                   item={n}
                   cover={coverFor(n, media)}
                   author={members.get(n.authorId)}
+                  authorName={relatedAuthor(n.id)}
                 />
               ))}
             </div>

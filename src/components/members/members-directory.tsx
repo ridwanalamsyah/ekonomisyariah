@@ -16,7 +16,8 @@ interface Props {
 
 const ROLE_LABEL: Record<Role, string> = {
   monitoring: "Pembina",
-  anggota: "Anggota",
+  anggota: "Penulis Buletin",
+  hmj: "Redaksi HMJ",
   pengurus: "Pengurus",
   ketua_divisi: "Koordinator",
   sekjen: "Sekjen",

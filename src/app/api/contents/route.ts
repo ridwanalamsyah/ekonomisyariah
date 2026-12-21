@@ -6,7 +6,7 @@
  */
 
 import { queueInstagramPost } from "@/lib/instagram/publish";
-import { BULETIN_HMJ_RUBRIC } from "@/lib/site/content";
+import { canWriteRubric, isStudentWriter } from "@/lib/auth/roles";
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
@@ -58,16 +58,22 @@ export async function POST(req: NextRequest) {
       { status: 400 },
     );
   }
-  // Akun HMJ (peran "anggota") hanya boleh menulis Buletin Artikel HMJ dan
-  // tidak bisa menerbitkan sendiri: kirimannya selalu menunggu pemeriksaan.
-  const hmj = member.role === "anggota";
-  if (hmj && body.rubric !== BULETIN_HMJ_RUBRIC) {
+  // Akun mahasiswa (Penulis Buletin / Redaksi HMJ) hanya menulis rubrik
+  // miliknya dan tidak bisa menerbitkan sendiri: kirimannya menunggu pemeriksaan.
+  if (!canWriteRubric(member.role, String(body.rubric))) {
     return NextResponse.json(
-      { error: "Akun Penulis Buletin hanya bisa menulis Buletin Mahasiswa." },
+      {
+        error:
+          member.role === "hmj"
+            ? "Akun Redaksi HMJ hanya bisa menulis Buletin Mahasiswa dan Berita Kemahasiswaan."
+            : "Akun Penulis Buletin hanya bisa menulis Buletin Mahasiswa.",
+      },
       { status: 403 },
     );
   }
-  const status = hmj && body.status === "published" ? "review_divisi" : (body.status ?? "draft");
+  const student = isStudentWriter(member.role);
+  const status =
+    student && ["published", "approved", "scheduled"].includes(body.status) ? "review_divisi" : (body.status ?? "draft");
   const content = await createContent({
     title: String(body.title),
     rubric: body.rubric,

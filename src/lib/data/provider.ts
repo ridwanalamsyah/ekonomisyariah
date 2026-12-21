@@ -105,3 +105,8 @@ export const updateSubmission = impl.updateSubmission;
 export const deleteSubmission = impl.deleteSubmission;
 export const recordPageView = impl.recordPageView;
 export const listPageViews = impl.listPageViews;
+
+export const listEditions = impl.listEditions;
+export const getEdition = impl.getEdition;
+export const createEdition = impl.createEdition;
+export const updateEdition = impl.updateEdition;

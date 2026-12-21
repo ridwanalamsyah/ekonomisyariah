@@ -7,7 +7,7 @@
  */
 import { generate } from "./gemini";
 
-export type WriteKind = "kegiatan" | "buletin" | "pengumuman";
+export type WriteKind = "kegiatan" | "buletin" | "pengumuman" | "kemahasiswaan";
 
 export type WriteResult = {
   title: string;
@@ -28,6 +28,10 @@ const GUIDE: Record<WriteKind, string> = {
     "dan argumen dari konteks, lalu kesimpulan/rekomendasi. Boleh menjelaskan konsep umum ekonomi " +
     "syariah, tetapi JANGAN mengarang statistik, kutipan, atau sumber; tandai [perlu sumber] bila " +
     "sebuah klaim butuh data.",
+  kemahasiswaan:
+    "Tulis BERITA KEMAHASISWAAN untuk website prodi: kegiatan, prestasi, atau program HMJ dan mahasiswa. " +
+    "Isi 3–5 paragraf: pembuka yang menjawab apa, siapa, kapan, di mana; jalannya kegiatan atau prestasi; " +
+    "tutup dengan dampak atau harapan. Kutipan hanya boleh bila ada di konteks.",
   pengumuman:
     "Tulis PENGUMUMAN resmi singkat: 1–3 paragraf jelas berisi apa, siapa yang dituju, tanggal/batas " +
     "waktu, dan cara/tautan. Tanpa basa-basi.",

@@ -10,18 +10,23 @@ export function NewsCard({
   item,
   cover,
   author,
+  authorName: authorOverride,
   featured = false,
 }: {
   item: ContentItem;
   cover?: MediaAsset | null;
   author?: Member | null;
+  /** Nama penulis mahasiswa dari edisi buletin (mengganti akun pengunggah). */
+  authorName?: string;
   featured?: boolean;
 }) {
   const date = item.publishedAt ?? item.updatedAt;
   const cleanTitle = item.title.replace(/^\[(?:Buletin\s+Artikel\s+HMJ|Buletin\s+HMJ)\]\s*/i, "");
   const readTime = estimateReadingTime(item.body || item.caption);
-  const authorName = author?.name || "Redaksi Eksyar";
-  const authorRole = author?.position || (item.rubric === "buletin_hmj" ? "Penulis Mahasiswa" : "Humas Prodi");
+  const authorName = authorOverride || author?.name || "Redaksi Eksyar";
+  const authorRole = authorOverride
+    ? "Penulis Mahasiswa"
+    : author?.position || (item.rubric === "buletin_hmj" ? "Penulis Mahasiswa" : "Humas Prodi");
 
   return (
     <Link

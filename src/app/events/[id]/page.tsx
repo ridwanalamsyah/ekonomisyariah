@@ -23,6 +23,7 @@ import {
   formatHijri,
 } from "@/lib/format/dates";
 import { MapPin, Users, Globe, CalendarDays } from "lucide-react";
+import { canPublish } from "@/lib/auth/roles";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -51,7 +52,7 @@ export default async function EventDetail({ params }: PageProps) {
     .map((id) => roster.get(id))
     .filter((m): m is NonNullable<typeof m> => Boolean(m));
   const userRsvp = event.rsvpIds.includes(me.id);
-  const canEdit = !["anggota", "monitoring", "pending"].includes(me.role);
+  const canEdit = canPublish(me.role);
 
   return (
     <AppShell width="wide">

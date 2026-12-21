@@ -7,7 +7,7 @@ import {
   getBrandingConfig,
 } from "@/lib/data/provider";
 import Link from "next/link";
-import { BULETIN_HMJ_RUBRIC } from "@/lib/site/content";
+import { allowedRubrics as rubricsFor } from "@/lib/auth/roles";
 import { ArrowLeft } from "lucide-react";
 import { aiConfigured } from "@/lib/ai/gemini";
 
@@ -22,11 +22,9 @@ export default async function NewContentPage() {
     getBrandingConfig(),
   ]);
 
-  // Akun HMJ (peran "anggota") hanya menulis Buletin Artikel HMJ.
-  const allowedRubrics =
-    member?.role === "anggota"
-      ? rubrics.filter((r) => r.slug === BULETIN_HMJ_RUBRIC)
-      : rubrics;
+  // Akun mahasiswa hanya menulis rubrik miliknya.
+  const allowed = rubricsFor(member?.role);
+  const allowedRubrics = allowed ? rubrics.filter((r) => allowed.includes(r.slug)) : rubrics;
 
   return (
     <AppShell width="wide">

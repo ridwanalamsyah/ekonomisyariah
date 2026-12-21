@@ -1768,3 +1768,86 @@ export async function listPageViews(sinceDay: string): Promise<import("./types")
     return fixtures.listPageViews(sinceDay);
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Edisi Buletin Mahasiswa                                             */
+/* ------------------------------------------------------------------ */
+
+let editionsReady: Promise<void> | null = null;
+/** Buat tabel edisi bila belum ada (struktur sama dengan schema.ts). */
+function ensureEditionsTable(): Promise<void> {
+  editionsReady ??= client()
+    .execute(drizzleSql`CREATE TABLE IF NOT EXISTS "editions" (
+      "id" text PRIMARY KEY NOT NULL,
+      "number" integer NOT NULL,
+      "slug" text NOT NULL,
+      "title" text NOT NULL,
+      "description" text DEFAULT '' NOT NULL,
+      "coverMediaId" text,
+      "status" text DEFAULT 'draft' NOT NULL,
+      "articles" jsonb DEFAULT '[]'::jsonb NOT NULL,
+      "createdBy" text NOT NULL,
+      "publishedAt" text,
+      "createdAt" text NOT NULL,
+      "updatedAt" text NOT NULL
+    )`)
+    .then(() => undefined)
+    .catch((err) => {
+      editionsReady = null;
+      throw err;
+    });
+  return editionsReady;
+}
+
+export async function listEditions(): Promise<import("./types").Edition[]> {
+  try {
+    await ensureEditionsTable();
+    const rows = await client().select().from(schema.editions).orderBy(desc(schema.editions.number));
+    return rows.map((r) => row<import("./types").Edition>(r));
+  } catch (err) {
+    console.error("[editions] gagal membaca", err);
+    return [];
+  }
+}
+
+export async function getEdition(idOrSlug: string): Promise<import("./types").Edition | null> {
+  await ensureEditionsTable();
+  const rows = await client()
+    .select()
+    .from(schema.editions)
+    .where(or(eq(schema.editions.id, idOrSlug), eq(schema.editions.slug, idOrSlug)))
+    .limit(1);
+  return rows[0] ? row<import("./types").Edition>(rows[0]) : null;
+}
+
+export async function createEdition(input: import("./types").EditionInput): Promise<import("./types").Edition> {
+  await ensureEditionsTable();
+  const now = new Date().toISOString();
+  const rows = await client()
+    .insert(schema.editions)
+    .values({
+      id: `edn-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      number: input.number,
+      slug: fixtures.editionSlug(input.number),
+      title: input.title,
+      description: input.description,
+      coverMediaId: input.coverMediaId ?? null,
+      status: input.status ?? "draft",
+      articles: input.articles,
+      createdBy: input.createdBy,
+      publishedAt: input.status === "published" ? now : null,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .returning();
+  return row<import("./types").Edition>(rows[0]);
+}
+
+export async function updateEdition(id: string, patch: import("./types").EditionPatch): Promise<import("./types").Edition | null> {
+  await ensureEditionsTable();
+  const set: Record<string, unknown> = { updatedAt: new Date().toISOString() };
+  for (const [k, v] of Object.entries(patch)) if (v !== undefined) set[k] = v;
+  if (patch.number !== undefined) set.slug = fixtures.editionSlug(patch.number);
+  const rows = await client().update(schema.editions).set(set).where(eq(schema.editions.id, id)).returning();
+  return rows[0] ? row<import("./types").Edition>(rows[0]) : null;
+}

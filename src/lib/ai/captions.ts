@@ -70,6 +70,7 @@ const STYLE_LABELS: Record<CaptionStyle, string> = {
  */
 const RUBRIC_LABELS: Record<ContentRubric, string> = {
   buletin_hmj: "Buletin Mahasiswa Ekonomi Syariah",
+  kemahasiswaan: "Berita Kemahasiswaan (kegiatan & prestasi mahasiswa)",
   tausiyah_senin: "Rubrik harian (refleksi / kutipan pagi)",
   eksyar_talks: "Diskusi / Talkshow",
   bisnis_halal: "Spotlight UMKM / Bisnis Halal",

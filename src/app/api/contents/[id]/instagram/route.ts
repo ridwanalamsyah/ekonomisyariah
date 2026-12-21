@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { getContent, listMedia } from "@/lib/data/provider";
 import { requireEditor } from "@/lib/instagram/auth";
 import { getIgPostStatuses, postContentToInstagram } from "@/lib/instagram/publish";
+import { isStudentWriter } from "@/lib/auth/roles";
 
 export const maxDuration = 60;
 
@@ -19,7 +20,7 @@ export async function GET(_req: Request, { params }: Params) {
 
 export async function POST(_req: Request, { params }: Params) {
   const me = await requireEditor();
-  if (!me || me.role === "anggota") return NextResponse.json({ error: "Hanya tim Humas yang bisa memposting ke Instagram." }, { status: 403 });
+  if (!me || isStudentWriter(me.role)) return NextResponse.json({ error: "Hanya tim Humas yang bisa memposting ke Instagram." }, { status: 403 });
   const { id } = await params;
   const content = await getContent(id);
   if (!content) return NextResponse.json({ error: "Konten tidak ditemukan." }, { status: 404 });
