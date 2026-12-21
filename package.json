@@ -30,6 +30,12 @@
     "@hookform/resolvers": "^5.9.1",
     "@neondatabase/serverless": "^1.2.0",
     "@radix-ui/react-slot": "^1.5.0",
+    "@tiptap/extension-image": "3.35.1",
+    "@tiptap/extensions": "3.35.1",
+    "@tiptap/markdown": "3.35.1",
+    "@tiptap/pm": "3.35.1",
+    "@tiptap/react": "3.35.1",
+    "@tiptap/starter-kit": "3.35.1",
     "@vercel/analytics": "1.5.0",
     "@vercel/blob": "^2.8.1",
     "class-variance-authority": "^0.7.1",
@@ -75,7 +81,9 @@
       "cross-spawn@>=7 <7.1.1": "^7.1.1",
       "undici@<6.29.1": "^6.29.1",
       "ws@>=8 <8.23.0": "^8.23.0",
-      "zod@<4.6.6": "^4.6.6"
+      "zod@<4.6.6": "^4.6.6",
+      "semver@>=7 <7.8.6": "^7.8.6",
+      "semver@>=6 <6.3.2": "^6.3.2"
     }
   }
 }

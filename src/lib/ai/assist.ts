@@ -10,7 +10,9 @@
 
 export type AssistAction = "perbaiki" | "ringkas" | "formal" | "santai" | "perluas";
 
-export class AssistUnavailableError extends Error {}
+import { AssistUnavailableError, generate } from "./gemini";
+
+export { AssistUnavailableError };
 
 const INSTRUCTIONS: Record<AssistAction, string> = {
   perbaiki: "Perbaiki ejaan, tata bahasa, dan alur kalimat sesuai PUEBI tanpa mengubah makna.",
@@ -25,16 +27,7 @@ const BASE_RULES =
   "Jangan mengarang fakta. Pertahankan nama, angka, dan tanggal persis seperti aslinya. Bahasa Indonesia.";
 
 async function gemini(prompt: string, json = false): Promise<string> {
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) throw new AssistUnavailableError("AI belum aktif: tambahkan GEMINI_API_KEY di environment.");
-  const { GoogleGenAI } = await import("@google/genai");
-  const ai = new GoogleGenAI({ apiKey: key });
-  const res = await ai.models.generateContent({
-    model: "gemini-2.5-flash",
-    contents: prompt,
-    config: json ? { responseMimeType: "application/json" } : undefined,
-  });
-  return (res.text ?? "").trim();
+  return generate(prompt, { json });
 }
 
 export async function assistText(action: AssistAction, text: string, field?: string): Promise<string> {
