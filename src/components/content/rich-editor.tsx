@@ -245,7 +245,7 @@ function Toolbar({
         body: JSON.stringify({ action, text: text.slice(0, 4000), field: "isi artikel" }),
       });
       const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j.error ?? "AI gagal.");
+      if (!res.ok) throw new Error(j.error ?? (res.status === 504 ? "AI terlalu lama menjawab. Coba lagi." : `AI gagal (kode ${res.status}).`));
       editor.chain().focus().insertContentAt({ from, to }, String(j.text), { contentType: "markdown" }).run();
       toast.success("Teks diganti. Tekan Ctrl+Z bila ingin membatalkan.");
     } catch (err) {

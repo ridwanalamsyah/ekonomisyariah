@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Camera, Trash2, Save } from "lucide-react";
 import { GlassCard } from "@/components/ui/glass-card";
@@ -16,13 +15,14 @@ interface Props {
 }
 
 export function ProfileEditor({ member }: Props) {
-  const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
   const [uploading, setUploading] = useState(false);
   const [name, setName] = useState(member.name);
   const [bio, setBio] = useState(member.bio ?? "");
   const [position, setPosition] = useState(member.position);
+  const [angkatan, setAngkatan] = useState(member.angkatan ? String(member.angkatan) : "");
+  const [nim, setNim] = useState(member.nimSuffix ?? "");
   const [avatarEmoji, setAvatarEmoji] = useState(member.avatarEmoji);
   const [accentHue, setAccentHue] = useState(member.accentHue);
   const [avatarUrl, setAvatarUrl] = useState<string | null | undefined>(
@@ -76,6 +76,8 @@ export function ProfileEditor({ member }: Props) {
           avatarEmoji,
           accentHue,
           avatarUrl,
+          ...(angkatan ? { angkatan: Number(angkatan) } : {}),
+          nimSuffix: nim,
         }),
       });
       if (!res.ok) {
@@ -84,7 +86,8 @@ export function ProfileEditor({ member }: Props) {
         return;
       }
       toast.success("Profil tersimpan");
-      router.refresh();
+      // Muat penuh agar halaman profil tidak memakai salinan lama dari cache router.
+      window.location.assign(`/members/${member.id}`);
     });
   }
 
@@ -155,6 +158,26 @@ export function ProfileEditor({ member }: Props) {
               className="w-full bg-transparent text-[14px] outline-none"
             />
           </Field>
+          <div className="grid grid-cols-2 gap-4">
+            <Field label="Angkatan">
+              <input
+                value={angkatan}
+                onChange={(e) => setAngkatan(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                inputMode="numeric"
+                placeholder="2023"
+                className="w-full bg-transparent text-[14px] outline-none"
+              />
+            </Field>
+            <Field label="NIM">
+              <input
+                value={nim}
+                onChange={(e) => setNim(e.target.value.replace(/\D/g, "").slice(0, 15))}
+                inputMode="numeric"
+                placeholder="1239220xxx"
+                className="w-full bg-transparent text-[14px] outline-none"
+              />
+            </Field>
+          </div>
           <Field label="Bio singkat">
             <textarea
               value={bio}

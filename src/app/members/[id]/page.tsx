@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getMember, listContents, listMedia } from "@/lib/data/provider";
+import Link from "next/link";
+import { getCurrentMember, getMember, listContents, listMedia } from "@/lib/data/provider";
 import { AppShell } from "@/components/layout/app-shell";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Avatar } from "@/components/common/avatar";
 import { Pill } from "@/components/common/pill";
 import { ContentCard } from "@/components/content/content-card";
-import { Mail, Calendar as CalIcon } from "lucide-react";
+import { Mail, Calendar as CalIcon, Pencil } from "lucide-react";
 import { formatLongDate } from "@/lib/format/dates";
 
 interface PageProps {
@@ -28,7 +29,12 @@ export default async function MemberDetailPage({ params }: PageProps) {
   const member = await getMember(id);
   if (!member) notFound();
 
-  const [allContents, allMedia] = await Promise.all([listContents({ authorId: id }), listMedia()]);
+  const [allContents, allMedia, me] = await Promise.all([
+    listContents({ authorId: id }),
+    listMedia(),
+    getCurrentMember().catch(() => null),
+  ]);
+  const isMe = me?.id === member.id;
   const mediaById = new Map(allMedia.map((m) => [m.id, m]));
 
   return (
@@ -46,8 +52,17 @@ export default async function MemberDetailPage({ params }: PageProps) {
               {member.position}
             </p>
             <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
-              <Pill>Angkatan {member.angkatan}</Pill>
+              {member.angkatan ? <Pill>Angkatan {member.angkatan}</Pill> : null}
+              {member.nimSuffix ? <Pill>NIM {member.nimSuffix}</Pill> : null}
             </div>
+            {isMe && (
+              <Link
+                href="/profile/edit"
+                className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-full border border-foreground/15 px-4 text-[14px] font-medium hover:bg-foreground/[0.04]"
+              >
+                <Pencil className="size-3.5" strokeWidth={1.75} /> Edit profil
+              </Link>
+            )}
             {member.bio && (
               <p className="mt-4 text-[13px] leading-relaxed text-foreground/75">
                 {member.bio}

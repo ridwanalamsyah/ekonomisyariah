@@ -35,7 +35,7 @@ const GUIDE: Record<WriteKind, string> = {
 
 async function imagePart(url: string) {
   try {
-    const res = await fetch(url, { cache: "no-store" });
+    const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000) });
     const type = res.headers.get("content-type") ?? "";
     if (!res.ok || !type.startsWith("image/")) return null;
     const buf = Buffer.from(await res.arrayBuffer());
