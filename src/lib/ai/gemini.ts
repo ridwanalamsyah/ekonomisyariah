@@ -119,8 +119,24 @@ export function thinkingFor(model: string): Record<string, unknown> | undefined 
 
 /** Batas total satu permintaan AI; di bawah maxDuration 60 detik Vercel. */
 const DEADLINE_MS = 50_000;
+/** Batas per model: model yang lambat ditinggal agar model lain sempat dicoba. */
+const ATTEMPT_MS = 22_000;
+/** Model yang baru saja lambat/sibuk, ditaruh paling belakang selama 30 menit. */
+const benched = new Map<string, number>();
+function bench(model: string) {
+  benched.set(model, Date.now());
+  if (lastGood === model) lastGood = null;
+}
+function order(list: string[]): string[] {
+  const now = Date.now();
+  const isBenched = (m: string) => now - (benched.get(m) ?? 0) < 30 * 60_000;
+  return [...list.filter((m) => !isBenched(m)), ...list.filter(isBenched)];
+}
 
-export async function generate(contents: Contents, opts: { json?: boolean } = {}): Promise<string> {
+export async function generate(
+  contents: Contents,
+  opts: { json?: boolean; attemptMs?: number } = {},
+): Promise<string> {
   const key = apiKey();
   if (!key)
     throw new AssistUnavailableError(
@@ -132,9 +148,12 @@ export async function generate(contents: Contents, opts: { json?: boolean } = {}
   let lastErr: unknown = null;
   let busyErr: unknown = null;
   failures = [];
-  for (const model of (await models()).slice(0, 8)) {
-    const left = DEADLINE_MS - (Date.now() - started);
-    if (left < 4000) break;
+  const queue = order((await models()).slice(0, 8));
+  for (const [i, model] of queue.entries()) {
+    const total = DEADLINE_MS - (Date.now() - started);
+    if (total < 4000) break;
+    // Model terakhir dalam antrean boleh memakai seluruh sisa waktu.
+    const left = i === queue.length - 1 ? total : Math.min(total, opts.attemptMs ?? ATTEMPT_MS);
     let thinking = thinkingFor(model);
     try {
       let res;
@@ -158,7 +177,7 @@ export async function generate(contents: Contents, opts: { json?: boolean } = {}
           contents,
           config: {
             ...(opts.json ? { responseMimeType: "application/json" } : {}),
-            abortSignal: AbortSignal.timeout(Math.max(3000, DEADLINE_MS - (Date.now() - started))),
+            abortSignal: AbortSignal.timeout(Math.max(3000, Math.min(left, DEADLINE_MS - (Date.now() - started)))),
           },
         });
       }
@@ -171,14 +190,15 @@ export async function generate(contents: Contents, opts: { json?: boolean } = {}
       // Model pensiun / tidak dikenal / tidak tersedia untuk kunci ini: coba berikutnya.
       if (code === 404 || /not found|no longer available|is not supported|not available/i.test(text)) continue;
       console.error("[ai] gagal", model, code, text.slice(0, 300));
-      if (/abort|timeout|timed out/i.test(text) || (err as Error)?.name === "TimeoutError") {
+      if (/abort|timeout|timed out/i.test(text) || /TimeoutError|AbortError/.test((err as Error)?.name ?? "")) {
         busyErr = Object.assign(new Error("timeout"), { status: 504 });
-        break;
+        bench(model);
+        continue;
       }
       // Sibuk/kuota/gangguan pada satu model: model lain sering masih bisa dipakai.
       if (code === 429 || code >= 500 || /overloaded|unavailable|RESOURCE_EXHAUSTED|deadline/i.test(text)) {
         busyErr = err;
-        if (lastGood === model) lastGood = null;
+        bench(model);
         continue;
       }
       throw friendly(err);
@@ -202,7 +222,7 @@ export async function aiHealth(): Promise<Health> {
   if (health && Date.now() - health.at < (health.value.ok ? 30 * 60_000 : 60_000)) return health.value;
   let value: Health;
   try {
-    const text = await generate("Balas hanya dengan kata: OK");
+    const text = await generate("Balas hanya dengan kata: OK", { attemptMs: 12_000 });
     value = { ok: /ok/i.test(text), model: lastGood };
   } catch (err) {
     value = { ok: false, model: null, error: err instanceof Error ? err.message : "gagal", tried: failures.slice(0, 8) };
