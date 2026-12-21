@@ -82,6 +82,7 @@ export function contentExcerpt(item: ContentItem, max = 180): string {
 
 const RUBRIC_LABELS: Record<string, string> = {
   buletin_hmj: "Buletin Mahasiswa",
+  kemahasiswaan: "Kemahasiswaan",
   pengumuman: "Pengumuman",
   rilis_pers: "Rilis Pers",
   dokumentasi: "Kegiatan",

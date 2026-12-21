@@ -20,6 +20,7 @@ import {
   relativeFromNow,
 } from "@/lib/format/dates";
 import type { ContentItem } from "@/lib/data/types";
+import { isStudentWriter } from "@/lib/auth/roles";
 
 // Selalu render ulang agar data statistik dan konten selalu mutakhir
 export const dynamic = "force-dynamic";
@@ -38,7 +39,7 @@ export default async function DashboardPage() {
     listPageViews(thirtyDaysAgo.toISOString().slice(0, 10)).catch(() => []),
   ]);
 
-  if (member.role === "anggota") {
+  if (isStudentWriter(member.role)) {
     redirect("/content");
   }
 

@@ -1509,7 +1509,8 @@ export const navGroups: NavGroup[] = [
     label: "Kabar",
     href: "/prodi/berita",
     items: [
-      { href: "/prodi/berita", label: "Berita & Buletin", description: "Kabar prodi dan tulisan mahasiswa" },
+      { href: "/prodi/berita", label: "Berita", description: "Kabar prodi dan kemahasiswaan" },
+      { href: "/prodi/buletin", label: "Buletin Mahasiswa", description: "Tulisan mahasiswa per edisi" },
       { href: "/prodi/galeri", label: "Galeri & Video", description: "Foto dan video kegiatan" },
     ],
   },
@@ -1527,6 +1528,7 @@ export const navLinks = [
   { href: "/prodi/akademik", label: "Akademik" },
   { href: "/prodi/dosen", label: "Dosen" },
   { href: "/prodi/berita", label: "Artikel" },
+  { href: "/prodi/buletin", label: "Buletin" },
   { href: "/prodi/skripsi", label: "Skripsi" },
   { href: "/prodi/kontak", label: "Kontak" },
 ];

@@ -15,6 +15,7 @@ import {
 const ALLOWED_ROLES = new Set([
   "monitoring",
   "anggota",
+  "hmj",
   "pengurus",
   "ketua_divisi",
   "sekjen",

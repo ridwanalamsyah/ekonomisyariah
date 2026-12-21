@@ -7,6 +7,7 @@ export const PUBLIC_PAGES = [
   "/prodi/akademik",
   "/prodi/kalender",
   "/prodi/berita",
+  "/prodi/buletin",
   "/prodi/galeri",
   "/prodi/mahasiswa-baru",
   "/prodi/kemahasiswaan",

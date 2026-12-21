@@ -32,6 +32,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
 const ALLOWED_ROLES = new Set([
   "monitoring",
   "anggota",
+  "hmj",
   "pengurus",
   "ketua_divisi",
   "sekjen",

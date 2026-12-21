@@ -8,7 +8,7 @@
 
 import { queueInstagramPost } from "@/lib/instagram/publish";
 import { SITE_URL } from "@/lib/site/url";
-import { BULETIN_HMJ_RUBRIC } from "@/lib/site/content";
+import { canWriteRubric, isStudentWriter } from "@/lib/auth/roles";
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
@@ -65,14 +65,17 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   const patch = await req.json().catch(() => ({}));
   // Akun HMJ hanya mengubah tulisannya sendiri, tetap di rubrik Buletin HMJ,
   // dan tidak bisa menerbitkan sendiri.
-  if (member.role === "anggota") {
-    if (prev.authorId !== member.id) {
+  if (isStudentWriter(member.role)) {
+    // Redaksi HMJ boleh merapikan tulisan buletin/kemahasiswaan milik siapa pun
+    // (mis. hasil unggah edisi); Penulis Buletin hanya tulisannya sendiri.
+    const own = prev.authorId === member.id;
+    if (!own && !(member.role === "hmj" && canWriteRubric("hmj", prev.rubric))) {
       return NextResponse.json(
-        { error: "Akun Penulis Buletin hanya bisa mengubah tulisannya sendiri." },
+        { error: "Akun mahasiswa hanya bisa mengubah tulisannya sendiri." },
         { status: 403 },
       );
     }
-    if (patch.rubric !== undefined && patch.rubric !== BULETIN_HMJ_RUBRIC) delete patch.rubric;
+    if (patch.rubric !== undefined && !canWriteRubric(member.role, String(patch.rubric))) delete patch.rubric;
     if (patch.status === "published" || patch.status === "approved" || patch.status === "scheduled")
       patch.status = "review_divisi";
   }
