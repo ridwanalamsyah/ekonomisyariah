@@ -8,6 +8,7 @@
 import { NextResponse } from "next/server";
 import { readAuthErrors } from "@/lib/auth-debug";
 import { requireEditor } from "@/lib/instagram/auth";
+import { aiHealth } from "@/lib/ai/gemini";
 
 function present(...names: string[]): boolean {
   for (const n of names) {
@@ -19,6 +20,8 @@ function present(...names: string[]): boolean {
   return false;
 }
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   // Detail lingkungan dan log error hanya untuk admin yang sudah masuk.
   const me = await requireEditor().catch(() => null);
@@ -29,6 +32,8 @@ export async function GET() {
       GOOGLE_CLIENT_ID: present("AUTH_GOOGLE_ID", "GOOGLE_CLIENT_ID"),
       DATABASE_URL: present("DATABASE_URL"),
       GEMINI_API_KEY: present("GEMINI_API_KEY"),
+      // Uji kecil ke Gemini (hasil disimpan 30 menit): apakah AI benar-benar menjawab.
+      AI: await aiHealth(),
     });
   }
   return NextResponse.json({
