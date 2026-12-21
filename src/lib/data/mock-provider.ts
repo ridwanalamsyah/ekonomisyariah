@@ -60,7 +60,7 @@ export async function listMembers(opts?: {
   role?: Member["role"];
   search?: string;
 }): Promise<Member[]> {
-  let result = members.slice();
+  let result = membersStore.slice();
   if (opts?.divisionId) {
     result = result.filter((m) => m.divisionId === opts.divisionId);
   }
@@ -80,7 +80,7 @@ export async function listMembers(opts?: {
 }
 
 export async function getMember(id: ID): Promise<Member | null> {
-  return findMember(id);
+  return membersStore.find((m) => m.id === id) ?? findMember(id) ?? null;
 }
 
 export async function getCurrentMember(): Promise<Member> {
@@ -370,7 +370,8 @@ export async function listDivisionLeaderboard(): Promise<
 // Disimpan di globalThis agar semua bundle rute (halaman & API) berbagi data yang sama.
 const g = globalThis as unknown as { __contentsStore?: ContentItem[]; __mediaStore?: MediaAsset[] };
 const contentsStore: ContentItem[] = (g.__contentsStore ??= [...contents]);
-const membersStore: Member[] = [...members];
+const gmem = globalThis as unknown as { __membersStore?: Member[] };
+const membersStore: Member[] = (gmem.__membersStore ??= [...members]);
 
 function slugifyMock(s: string): string {
   return s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/(^-|-$)/g, "").slice(0, 80);

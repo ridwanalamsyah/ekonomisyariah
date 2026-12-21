@@ -15,10 +15,10 @@ export default async function ProfileEditPage() {
   return (
     <AppShell>
       <Link
-        href="/settings"
+        href={`/members/${member.id}`}
         className="inline-flex items-center gap-1 text-sm text-foreground/60 hover:text-foreground"
       >
-        <ArrowLeft className="size-4" strokeWidth={1.75} /> Pengaturan
+        <ArrowLeft className="size-4" strokeWidth={1.75} /> Profil saya
       </Link>
       <header className="mt-3">
         <p className="text-[13px] text-foreground/60">
@@ -28,8 +28,7 @@ export default async function ProfileEditPage() {
           Edit profil
         </h1>
         <p className="mt-2 max-w-prose text-[13px] text-foreground/65">
-          Foto, nama, bio, dan accent warna profile. Foto disimpan di Vercel
-          Blob.
+          Foto, nama, jabatan, angkatan, NIM, dan bio.
         </p>
       </header>
       <ProfileEditor member={member} />

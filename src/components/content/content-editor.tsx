@@ -114,7 +114,13 @@ export function ContentEditor({ media, author, rubrics, defaultHashtags, aiReady
         body: JSON.stringify({ kind, context, title, mediaIds: photos }),
       });
       const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j.error ?? "AI gagal menulis.");
+      if (!res.ok)
+        throw new Error(
+          j.error ??
+            (res.status === 504
+              ? "AI terlalu lama menjawab. Persingkat konteks lalu coba lagi."
+              : `AI gagal menulis (kode ${res.status}). Coba lagi sebentar.`),
+        );
       setTitle(j.title);
       setBody(j.body);
       setBodyKey((k) => k + 1);

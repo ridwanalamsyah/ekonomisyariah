@@ -95,12 +95,30 @@ function friendly(err: unknown): Error {
     return new AssistUnavailableError("Kunci AI (GEMINI_API_KEY) tidak valid atau kedaluwarsa. Buat kunci baru di Google AI Studio lalu ganti di Vercel.");
   if (code === 401 || code === 403)
     return new AssistUnavailableError("Kunci AI ditolak Google (izin/akses). Periksa GEMINI_API_KEY di Vercel.");
+  if (code === 504 || /^timeout$/.test(text))
+    return new Error("AI terlalu lama menjawab. Persingkat konteks atau coba lagi.");
   if (code === 429) return new Error("Kuota AI sedang habis. Coba lagi beberapa menit lagi.");
   if (code >= 500) return new Error("Layanan AI Google sedang gangguan. Coba lagi sebentar.");
   return new Error("AI gagal menjawab. Coba lagi atau tulis manual.");
 }
 
 type Contents = string | { role: string; parts: object[] }[];
+
+/**
+ * Model generasi 3+ "berpikir" dulu sebelum menjawab; untuk menulis artikel
+ * itu bisa memakan >60 detik dan melewati batas fungsi Vercel. Pikiran dibuat
+ * rendah agar jawaban cepat; 2.x memakai anggaran 0.
+ */
+export function thinkingFor(model: string): Record<string, unknown> | undefined {
+  if (/lite/i.test(model)) return undefined;
+  const v = version(model);
+  if (v >= 3 || /latest/.test(model)) return { thinkingLevel: "LOW" };
+  if (v >= 2.5) return { thinkingBudget: 0 };
+  return undefined;
+}
+
+/** Batas total satu permintaan AI; di bawah maxDuration 60 detik Vercel. */
+const DEADLINE_MS = 50_000;
 
 export async function generate(contents: Contents, opts: { json?: boolean } = {}): Promise<string> {
   const key = apiKey();
@@ -110,16 +128,40 @@ export async function generate(contents: Contents, opts: { json?: boolean } = {}
     );
   const { GoogleGenAI } = await import("@google/genai");
   const ai = new GoogleGenAI({ apiKey: key });
+  const started = Date.now();
   let lastErr: unknown = null;
   let busyErr: unknown = null;
   failures = [];
   for (const model of (await models()).slice(0, 8)) {
+    const left = DEADLINE_MS - (Date.now() - started);
+    if (left < 4000) break;
+    let thinking = thinkingFor(model);
     try {
-      const res = await ai.models.generateContent({
-        model,
-        contents,
-        config: opts.json ? { responseMimeType: "application/json" } : undefined,
-      });
+      let res;
+      try {
+        res = await ai.models.generateContent({
+          model,
+          contents,
+          config: {
+            ...(opts.json ? { responseMimeType: "application/json" } : {}),
+            ...(thinking ? { thinkingConfig: thinking } : {}),
+            abortSignal: AbortSignal.timeout(left),
+          },
+        });
+      } catch (err) {
+        // Model tidak mengenal pengaturan "thinking": ulangi tanpa itu.
+        const { code, text } = statusOf(err);
+        if (!thinking || code !== 400 || !/thinking/i.test(text)) throw err;
+        thinking = undefined;
+        res = await ai.models.generateContent({
+          model,
+          contents,
+          config: {
+            ...(opts.json ? { responseMimeType: "application/json" } : {}),
+            abortSignal: AbortSignal.timeout(Math.max(3000, DEADLINE_MS - (Date.now() - started))),
+          },
+        });
+      }
       lastGood = model;
       return (res.text ?? "").trim();
     } catch (err) {
@@ -129,6 +171,10 @@ export async function generate(contents: Contents, opts: { json?: boolean } = {}
       // Model pensiun / tidak dikenal / tidak tersedia untuk kunci ini: coba berikutnya.
       if (code === 404 || /not found|no longer available|is not supported|not available/i.test(text)) continue;
       console.error("[ai] gagal", model, code, text.slice(0, 300));
+      if (/abort|timeout|timed out/i.test(text) || (err as Error)?.name === "TimeoutError") {
+        busyErr = Object.assign(new Error("timeout"), { status: 504 });
+        break;
+      }
       // Sibuk/kuota/gangguan pada satu model: model lain sering masih bisa dipakai.
       if (code === 429 || code >= 500 || /overloaded|unavailable|RESOURCE_EXHAUSTED|deadline/i.test(text)) {
         busyErr = err;
@@ -139,6 +185,7 @@ export async function generate(contents: Contents, opts: { json?: boolean } = {}
     }
   }
   if (busyErr) throw friendly(busyErr);
+  if (!lastErr) throw friendly(Object.assign(new Error("timeout"), { status: 504 }));
   console.error("[ai] semua model gagal", statusOf(lastErr).text.slice(0, 300));
   throw new Error("Model AI tidak tersedia untuk kunci ini. Isi GEMINI_MODEL di Vercel dengan model Gemini yang aktif.");
 }

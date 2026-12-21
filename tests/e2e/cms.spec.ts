@@ -69,3 +69,21 @@ test("keluar dari akun menutup akses CMS", async ({ page }) => {
   const res = await page.request.get("/dashboard", { maxRedirects: 0 });
   expect([302, 307, 308]).toContain(res.status());
 });
+
+test("profil: angkatan dan NIM bisa diubah dari halaman profil", async ({ page }) => {
+  test.skip(Boolean(process.env.BASE_URL), "mengubah data; hanya di server lokal");
+  test.setTimeout(120_000);
+  await login(page);
+  await page.goto("/profile");
+  await page.getByRole("link", { name: /edit profil/i }).click();
+  await page.waitForURL(/\/profile\/edit/);
+  // Nilai berbeda tiap putaran agar tes tidak lulus karena data lama.
+  const year = String(2020 + (Date.now() % 5));
+  const nim = String(1239220000 + (Date.now() % 97));
+  await page.getByLabel("Angkatan").fill(year);
+  await page.getByLabel("NIM").fill(nim);
+  await page.getByRole("button", { name: /simpan/i }).click();
+  await page.waitForURL(/\/members\//);
+  await expect(page.getByText(`Angkatan ${year}`)).toBeVisible();
+  await expect(page.getByText(`NIM ${nim}`)).toBeVisible();
+});
