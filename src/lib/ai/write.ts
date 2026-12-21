@@ -5,7 +5,7 @@
  * Gemini ikut melihat foto (maks. 3) supaya isi sesuai suasana di foto,
  * tetapi fakta (nama, tanggal, angka, kutipan) hanya boleh dari konteks.
  */
-import { AssistUnavailableError } from "./assist";
+import { generate } from "./gemini";
 
 export type WriteKind = "kegiatan" | "buletin" | "pengumuman";
 
@@ -54,10 +54,6 @@ export async function writePost(input: {
   signature?: string;
   hashtags?: string;
 }): Promise<WriteResult> {
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) throw new AssistUnavailableError("AI belum aktif: tambahkan GEMINI_API_KEY di environment.");
-  const { GoogleGenAI } = await import("@google/genai");
-  const ai = new GoogleGenAI({ apiKey: key });
 
   const prompt =
     "Kamu penulis Humas Program Studi Ekonomi Syariah UIN Sunan Gunung Djati Bandung. Bahasa Indonesia baku yang hangat dan mudah dibaca.\n" +
@@ -76,12 +72,8 @@ export async function writePost(input: {
     `KONTEKS:\n"""${input.context.slice(0, 6000)}"""`;
 
   const images = (await Promise.all((input.imageUrls ?? []).slice(0, 3).map(imagePart))).filter(Boolean);
-  const res = await ai.models.generateContent({
-    model: "gemini-2.5-flash",
-    contents: [{ role: "user", parts: [{ text: prompt }, ...(images as object[])] }],
-    config: { responseMimeType: "application/json" },
-  });
-  const j = JSON.parse(res.text ?? "{}") as Partial<WriteResult>;
+  const text = await generate([{ role: "user", parts: [{ text: prompt }, ...(images as object[])] }], { json: true });
+  const j = JSON.parse(text || "{}") as Partial<WriteResult>;
   if (!j.body || !j.title) throw new Error("AI tidak menghasilkan tulisan. Tambahkan konteks lalu coba lagi.");
   return {
     title: String(j.title).replace(/[.。]$/, "").slice(0, 160),

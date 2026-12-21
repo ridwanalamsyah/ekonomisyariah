@@ -11,6 +11,8 @@ import { useRouter } from "next/navigation";
 import { Pencil, Save, X, Trash2, Loader2, Cloud, CloudOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
+import type { MediaAsset } from "@/lib/data/types";
+import { RichEditor } from "./rich-editor";
 
 interface Props {
   contentId: string;
@@ -20,6 +22,8 @@ interface Props {
   initialBody: string;
   initialStatus: string;
   canDelete: boolean;
+  media?: MediaAsset[];
+  aiReady?: boolean;
 }
 
 const STATUS_OPTIONS = [
@@ -40,6 +44,8 @@ export function ContentInlineEditor({
   initialBody,
   initialStatus,
   canDelete,
+  media = [],
+  aiReady = true,
 }: Props) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -236,14 +242,10 @@ export function ContentInlineEditor({
           />
         </Field>
 
-        <Field label="Catatan internal (opsional)">
-          <textarea
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            rows={3}
-            className="w-full rounded-xl border border-foreground/10 bg-background px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-          />
-        </Field>
+        <div>
+          <span className="mb-1.5 block text-[13px] text-foreground/60">Isi untuk website</span>
+          <RichEditor value={body} onChange={setBody} media={media} aiReady={aiReady} minHeight={360} />
+        </div>
 
         {error && <p className="text-sm text-rose-500">{error}</p>}
 

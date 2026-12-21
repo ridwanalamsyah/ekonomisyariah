@@ -9,6 +9,7 @@ import {
 import Link from "next/link";
 import { BULETIN_HMJ_RUBRIC } from "@/lib/site/content";
 import { ArrowLeft } from "lucide-react";
+import { aiConfigured } from "@/lib/ai/gemini";
 
 export const metadata = { title: "Konten Baru" };
 export const dynamic = "force-dynamic";
@@ -40,7 +41,7 @@ export default async function NewContentPage() {
           Tulis konten
         </h1>
         <p className="mt-2 max-w-prose text-foreground/65">
-          Beri foto dan konteks, lalu tekan &ldquo;Tulis dengan AI&rdquo;. Periksa hasilnya, lalu terbitkan.
+          Tulis langsung seperti di pengolah kata (subjudul, tebal, foto di tengah tulisan), atau minta AI membuat draf dari poin-poinmu.
         </p>
       </header>
       <ContentEditor
@@ -48,6 +49,7 @@ export default async function NewContentPage() {
         author={member}
         rubrics={allowedRubrics}
         defaultHashtags={branding.defaultHashtags}
+        aiReady={aiConfigured()}
       />
     </AppShell>
   );

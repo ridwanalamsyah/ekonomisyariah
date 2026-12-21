@@ -28,6 +28,7 @@ export async function GET() {
       AUTH_SECRET: present("AUTH_SECRET", "NEXTAUTH_SECRET"),
       GOOGLE_CLIENT_ID: present("AUTH_GOOGLE_ID", "GOOGLE_CLIENT_ID"),
       DATABASE_URL: present("DATABASE_URL"),
+      GEMINI_API_KEY: present("GEMINI_API_KEY"),
     });
   }
   return NextResponse.json({

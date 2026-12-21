@@ -13,6 +13,8 @@ import { InstagramPostStatus } from "@/components/content/instagram-post-status"
 import { CaptionHistory } from "@/components/content/caption-history";
 import { ContentInlineEditor } from "@/components/content/content-inline-editor";
 import { CommentThread } from "@/components/content/comment-thread";
+import { ArticleBody } from "@/components/site/article-body";
+import { aiConfigured } from "@/lib/ai/gemini";
 import { auth } from "@/auth";
 import { findMemberByEmail } from "@/lib/data/provider";
 import { humanNumber, percent, formatDateTime, formatLongDate } from "@/lib/format/dates";
@@ -116,7 +118,9 @@ export default async function ContentDetail({ params }: Props) {
               <h3 className="font-display text-sm font-semibold uppercase tracking-[0.16em] text-foreground/60">
                 Isi untuk website
               </h3>
-              <div className="mt-3 whitespace-pre-wrap text-[15px] leading-[1.75] text-foreground/85">{content.body}</div>
+              <div className="rich-prose mt-3">
+                <ArticleBody text={content.body} />
+              </div>
             </GlassCard>
           )}
 
@@ -147,6 +151,8 @@ export default async function ContentDetail({ params }: Props) {
               initialBody={content.body}
               initialStatus={content.status}
               canDelete={canDelete}
+              media={allMedia}
+              aiReady={aiConfigured()}
             />
           )}
         </article>

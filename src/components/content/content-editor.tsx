@@ -3,17 +3,21 @@
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Check, ImagePlus, Images, Loader2, Send, Sparkles, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, ImagePlus, Images, Loader2, Send, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ContentChannel, ContentRubric, MediaAsset, Member, Rubric } from "@/lib/data/types";
 import { HASHTAG_BLOCK } from "@/lib/fixtures/contents";
 import { cn } from "@/lib/utils";
+import { uploadPhoto } from "@/lib/client/media-upload";
+import { RichEditor } from "./rich-editor";
 
 interface Props {
   media: MediaAsset[];
   author: Member;
   rubrics: Rubric[];
   defaultHashtags?: string;
+  /** GEMINI_API_KEY terpasang di server. */
+  aiReady?: boolean;
 }
 
 type Kind = "kegiatan" | "buletin" | "pengumuman";
@@ -44,26 +48,12 @@ const KINDS: { value: Kind; label: string; hint: string; placeholder: string }[]
 const field =
   "w-full rounded-xl border border-foreground/10 bg-white px-3.5 py-3 text-[15px] outline-none transition focus:border-brand-500/50 focus:ring-3 focus:ring-brand-500/10";
 
-/** Foto apa pun → JPG maks 2048 px (Instagram hanya menerima JPG; unggahan lebih ringan). */
-async function toJpeg(file: File): Promise<{ file: File; width: number; height: number }> {
-  const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, 2048 / Math.max(bmp.width, bmp.height));
-  const w = Math.round(bmp.width * scale);
-  const h = Math.round(bmp.height * scale);
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  canvas.getContext("2d")!.drawImage(bmp, 0, 0, w, h);
-  const blob: Blob = await new Promise((r, j) => canvas.toBlob((b) => (b ? r(b) : j(new Error("Foto gagal diproses."))), "image/jpeg", 0.86));
-  return { file: new File([blob], file.name.replace(/\.[a-z0-9]+$/i, "") + ".jpg", { type: "image/jpeg" }), width: w, height: h };
-}
-
 /**
- * Editor "foto + konteks → beres": pilih jenis tulisan, beri foto dan konteks,
- * AI menyusun judul, isi, dan caption Instagram; tim tinggal memeriksa lalu
- * menerbitkan. Saat terbit, postingan ikut dikirim ke Instagram bila dicentang.
+ * Editor naskah: tulis sendiri seperti di pengolah kata (subjudul, tebal,
+ * foto di tengah tulisan), atau minta AI membuat draf dari foto + konteks lalu
+ * sunting. Saat terbit, postingan ikut dikirim ke Instagram bila dicentang.
  */
-export function ContentEditor({ media, author, rubrics, defaultHashtags }: Props) {
+export function ContentEditor({ media, author, rubrics, defaultHashtags, aiReady = true }: Props) {
   const router = useRouter();
   const isWriter = author.role === "anggota";
   const canPublish = !["anggota", "monitoring", "pending"].includes(author.role);
@@ -89,6 +79,8 @@ export function ContentEditor({ media, author, rubrics, defaultHashtags }: Props
   const [caption, setCaption] = useState("");
   const [hashtags, setHashtags] = useState(defaultHashtags ?? HASHTAG_BLOCK);
   const [toInstagram, setToInstagram] = useState(true);
+  const [bodyKey, setBodyKey] = useState(0);
+  const [aiOpen, setAiOpen] = useState(true);
 
   const kindInfo = KINDS.find((k) => k.value === kind)!;
   const rubric: ContentRubric = (kind === "buletin" ? "buletin_hmj" : kind === "pengumuman" ? "pengumuman" : category) as ContentRubric;
@@ -98,18 +90,9 @@ export function ContentEditor({ media, author, rubrics, defaultHashtags }: Props
     setUploading(true);
     try {
       for (const f of Array.from(files).slice(0, 10)) {
-        const { file, width, height } = await toJpeg(f);
-        const form = new FormData();
-        form.append("file", file);
-        form.append("width", String(width));
-        form.append("height", String(height));
-        form.append("alt", title || context.slice(0, 80) || "Foto kegiatan Ekonomi Syariah");
-        form.append("tags", kind);
-        const res = await fetch("/api/media", { method: "POST", body: form });
-        const j = await res.json().catch(() => ({}));
-        if (!res.ok || !j.media) throw new Error(j.error ?? "Foto gagal diunggah.");
-        setLibrary((cur) => [j.media as MediaAsset, ...cur]);
-        setPhotos((cur) => [...cur, (j.media as MediaAsset).id].slice(0, 10));
+        const m = await uploadPhoto(f, title || context.slice(0, 80), kind);
+        setLibrary((cur) => [m, ...cur]);
+        setPhotos((cur) => [...cur, m.id].slice(0, 10));
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Foto gagal diunggah.");
@@ -134,6 +117,8 @@ export function ContentEditor({ media, author, rubrics, defaultHashtags }: Props
       if (!res.ok) throw new Error(j.error ?? "AI gagal menulis.");
       setTitle(j.title);
       setBody(j.body);
+      setBodyKey((k) => k + 1);
+      setAiOpen(false);
       setCaption(j.caption);
       if (j.hashtags) setHashtags(j.hashtags);
       toast.success("Tulisan siap. Periksa dulu sebelum diterbitkan.");
@@ -146,7 +131,7 @@ export function ContentEditor({ media, author, rubrics, defaultHashtags }: Props
 
   function submit(action: "draft" | "review" | "publish") {
     if (!title.trim()) return toast.error("Judul wajib diisi.");
-    if (action !== "draft" && !body.trim()) return toast.error("Isi tulisan masih kosong. Tekan “Tulis dengan AI” atau tulis sendiri.");
+    if (action !== "draft" && !body.trim()) return toast.error("Isi tulisan masih kosong. Tekan “Tulis dengan AI” atau tulis sendiri di kotak naskah.");
     const channels: ContentChannel[] = toInstagram && photos.length ? ["instagram"] : ["internal"];
     startTransition(async () => {
       const status = action === "publish" ? "published" : action === "review" ? "review_divisi" : "draft";
@@ -176,12 +161,84 @@ export function ContentEditor({ media, author, rubrics, defaultHashtags }: Props
 
   const titleWords = title.trim() ? title.trim().split(/\s+/).length : 0;
 
+  const photoPicker = (
+    <>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {photos.map((id, i) => {
+          const m = byId.get(id);
+          return (
+            <div key={id} className="relative size-20 overflow-hidden rounded-xl bg-foreground/5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {m && <img src={m.url} alt={m.alt} className="size-full object-cover" />}
+              {i === 0 && <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1.5 text-[10px] font-medium text-white">Sampul</span>}
+              <button
+                type="button"
+                onClick={() => setPhotos((cur) => cur.filter((x) => x !== id))}
+                aria-label="Lepas foto"
+                className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-black/60 text-white"
+              >
+                <X className="size-3.5" />
+              </button>
+            </div>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          disabled={uploading}
+          className="grid size-20 place-items-center rounded-xl border border-dashed border-foreground/20 text-[12px] text-foreground/60 hover:bg-foreground/[0.03]"
+        >
+          {uploading ? <Loader2 className="size-5 animate-spin" /> : (
+            <span className="flex flex-col items-center gap-1"><ImagePlus className="size-5" />Unggah</span>
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowLibrary((v) => !v)}
+          className="grid size-20 place-items-center rounded-xl border border-dashed border-foreground/20 text-[12px] text-foreground/60 hover:bg-foreground/[0.03]"
+        >
+          <span className="flex flex-col items-center gap-1"><Images className="size-5" />Media</span>
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          multiple
+          hidden
+          onChange={(e) => {
+            if (e.target.files?.length) void upload(e.target.files);
+            e.target.value = "";
+          }}
+        />
+      </div>
+      {showLibrary && (
+        <div className="mt-3 grid max-h-64 grid-cols-4 gap-2 overflow-y-auto">
+          {library.slice(0, 60).map((m) => {
+            const on = photos.includes(m.id);
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setPhotos((cur) => (on ? cur.filter((x) => x !== m.id) : [...cur, m.id].slice(0, 10)))}
+                className={cn("relative aspect-square overflow-hidden rounded-lg", on && "ring-2 ring-brand-500")}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={m.url} alt={m.alt} loading="lazy" className="size-full object-cover" />
+                {on && <span className="absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-brand-600 text-white"><Check className="size-3" /></span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+
   return (
-    <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-      <div className="space-y-6">
-        {/* 1. Jenis */}
+    <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+      <div className="min-w-0 space-y-6">
+        {/* Jenis */}
         <section className="rounded-2xl border border-foreground/10 bg-white p-5">
-          <h2 className="text-[13px] font-semibold uppercase tracking-wide text-foreground/50">1 · Jenis tulisan</h2>
+          <h2 className="text-[13px] font-semibold uppercase tracking-wide text-foreground/60">Jenis tulisan</h2>
           <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
             {KINDS.filter((k) => !isWriter || k.value === "buletin").map((k) => (
               <button
@@ -194,7 +251,7 @@ export function ContentEditor({ media, author, rubrics, defaultHashtags }: Props
                 )}
               >
                 <span className="block text-[15px] font-semibold">{k.label}</span>
-                <span className="block text-[13px] text-foreground/60">{k.hint}</span>
+                <span className="block text-[13px] text-foreground/65">{k.hint}</span>
               </button>
             ))}
           </div>
@@ -212,109 +269,90 @@ export function ContentEditor({ media, author, rubrics, defaultHashtags }: Props
           )}
         </section>
 
-        {/* 2. Foto + konteks */}
-        <section className="rounded-2xl border border-foreground/10 bg-white p-5">
-          <h2 className="text-[13px] font-semibold uppercase tracking-wide text-foreground/50">2 · Foto & konteks</h2>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {photos.map((id) => {
-              const m = byId.get(id);
-              return (
-                <div key={id} className="relative size-24 overflow-hidden rounded-xl bg-foreground/5">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {m && <img src={m.url} alt={m.alt} className="size-full object-cover" />}
-                  <button
-                    type="button"
-                    onClick={() => setPhotos((cur) => cur.filter((x) => x !== id))}
-                    aria-label="Lepas foto"
-                    className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-black/60 text-white"
-                  >
-                    <X className="size-3.5" />
-                  </button>
-                </div>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              disabled={uploading}
-              className="grid size-24 place-items-center rounded-xl border border-dashed border-foreground/20 text-[12px] text-foreground/60 hover:bg-foreground/[0.03]"
-            >
-              {uploading ? <Loader2 className="size-5 animate-spin" /> : (
-                <span className="flex flex-col items-center gap-1"><ImagePlus className="size-5" />Unggah</span>
+        {/* Bantu dengan AI (opsional) */}
+        <section className="rounded-2xl border border-brand-500/20 bg-brand-500/[0.03]">
+          <button
+            type="button"
+            onClick={() => setAiOpen((v) => !v)}
+            aria-expanded={aiOpen}
+            className="flex w-full items-center gap-2 px-5 py-4 text-left"
+          >
+            <Sparkles className="size-4 text-brand-600" />
+            <span className="flex-1">
+              <span className="block text-[15px] font-semibold">Bantu buat draf dengan AI</span>
+              <span className="block text-[13px] text-foreground/65">Opsional. Tulis poin-poinnya, AI menyusun naskah yang bisa kamu sunting.</span>
+            </span>
+            <ChevronDown className={cn("size-4 text-foreground/60 transition-transform", aiOpen && "rotate-180")} />
+          </button>
+          {aiOpen && (
+            <div className="px-5 pb-5">
+              {!aiReady && (
+                <p className="mb-3 flex gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-[13px] text-amber-900">
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                  <span>
+                    AI belum tersambung: kunci <code>GEMINI_API_KEY</code> belum diisi di Vercel. Kamu tetap bisa menulis
+                    langsung di kotak naskah di bawah.
+                  </span>
+                </p>
               )}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowLibrary((v) => !v)}
-              className="grid size-24 place-items-center rounded-xl border border-dashed border-foreground/20 text-[12px] text-foreground/60 hover:bg-foreground/[0.03]"
-            >
-              <span className="flex flex-col items-center gap-1"><Images className="size-5" />Dari Media</span>
-            </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              multiple
-              hidden
-              onChange={(e) => {
-                if (e.target.files?.length) void upload(e.target.files);
-                e.target.value = "";
-              }}
-            />
-          </div>
-          {showLibrary && (
-            <div className="mt-3 grid max-h-64 grid-cols-4 gap-2 overflow-y-auto sm:grid-cols-6">
-              {library.slice(0, 60).map((m) => {
-                const on = photos.includes(m.id);
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setPhotos((cur) => (on ? cur.filter((x) => x !== m.id) : [...cur, m.id].slice(0, 10)))}
-                    className={cn("relative aspect-square overflow-hidden rounded-lg", on && "ring-2 ring-brand-500")}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={m.url} alt={m.alt} loading="lazy" className="size-full object-cover" />
-                    {on && <span className="absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-brand-600 text-white"><Check className="size-3" /></span>}
-                  </button>
-                );
-              })}
+              <textarea
+                value={context}
+                onChange={(e) => setContext(e.target.value)}
+                rows={4}
+                placeholder={kindInfo.placeholder}
+                className={cn(field, "resize-y")}
+              />
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <Button type="button" onClick={writeWithAI} disabled={writing || !aiReady} className="h-11 gap-2 text-[15px]">
+                  {writing ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+                  {writing ? "AI sedang menulis…" : body.trim() ? "Tulis ulang dengan AI" : "Tulis dengan AI"}
+                </Button>
+                <span className="text-[13px] text-foreground/60">AI juga melihat foto sampul. Hasilnya menggantikan isi naskah.</span>
+              </div>
             </div>
           )}
-          <textarea
-            value={context}
-            onChange={(e) => setContext(e.target.value)}
-            rows={5}
-            placeholder={kindInfo.placeholder}
-            className={cn(field, "mt-4 resize-y")}
-          />
-          <Button type="button" onClick={writeWithAI} disabled={writing} className="mt-3 h-12 w-full gap-2 text-[15px] sm:w-auto">
-            {writing ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-            {writing ? "AI sedang menulis…" : body ? "Tulis ulang dengan AI" : "Tulis dengan AI"}
-          </Button>
         </section>
 
-        {/* 3. Hasil */}
-        <section className="rounded-2xl border border-foreground/10 bg-white p-5">
-          <h2 className="text-[13px] font-semibold uppercase tracking-wide text-foreground/50">3 · Periksa tulisan</h2>
-          <input
+        {/* Naskah */}
+        <section className="space-y-3">
+          <textarea
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Judul"
-            className="mt-3 w-full bg-transparent text-[22px] font-semibold leading-tight tracking-tight outline-none placeholder:text-foreground/35 sm:text-[26px]"
+            onChange={(e) => setTitle(e.target.value.replace(/\n/g, " "))}
+            onInput={(e) => {
+              const el = e.currentTarget;
+              el.style.height = "auto";
+              el.style.height = `${el.scrollHeight}px`;
+            }}
+            rows={1}
+            placeholder="Judul tulisan"
+            aria-label="Judul"
+            className="w-full resize-none overflow-hidden bg-transparent px-1 text-[26px] font-bold leading-tight tracking-tight outline-none [field-sizing:content] placeholder:text-foreground/35 sm:text-[32px]"
           />
-          <p className={cn("mt-1 text-[13px]", titleWords > 10 ? "text-amber-600" : "text-foreground/50")}>{titleWords} kata · judul sebaiknya maks 10 kata</p>
-          <label className="mt-4 block text-[13px] font-medium text-foreground/60">
-            Isi untuk website
-            <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={14} placeholder="Isi tulisan muncul di sini." className={cn(field, "mt-1.5 resize-y leading-relaxed")} />
-          </label>
+          <p className={cn("px-1 text-[13px]", titleWords > 10 ? "text-amber-700" : "text-foreground/60")}>
+            {titleWords} kata · judul sebaiknya maks 10 kata
+          </p>
+          <RichEditor
+            value={body}
+            onChange={setBody}
+            resetKey={bodyKey}
+            media={library}
+            onMediaAdded={(m) => setLibrary((cur) => [m, ...cur])}
+            aiReady={aiReady}
+            placeholder={kind === "buletin" ? "Tulis artikelmu di sini. Pakai subjudul untuk tiap bagian…" : "Tulis isi berita di sini…"}
+          />
         </section>
       </div>
 
-      {/* Samping: Instagram + kirim */}
+      {/* Samping: foto sampul, Instagram, kirim */}
       <aside className="space-y-6 lg:sticky lg:top-6 lg:self-start">
         <section className="rounded-2xl border border-foreground/10 bg-white p-5">
-          <h2 className="text-[13px] font-semibold uppercase tracking-wide text-foreground/50">Instagram</h2>
+          <h2 className="text-[13px] font-semibold uppercase tracking-wide text-foreground/60">Foto sampul & Instagram</h2>
+          <p className="mt-1 text-[13px] text-foreground/65">Foto pertama jadi sampul di website. Untuk foto di tengah tulisan, pakai tombol foto di editor.</p>
+          {photoPicker}
+        </section>
+
+        <section className="rounded-2xl border border-foreground/10 bg-white p-5">
+          <h2 className="text-[13px] font-semibold uppercase tracking-wide text-foreground/60">Instagram</h2>
           <label className="mt-3 flex items-start gap-2.5 text-[14px]">
             <input type="checkbox" checked={toInstagram} onChange={(e) => setToInstagram(e.target.checked)} className="mt-0.5 size-4" />
             <span>
@@ -322,11 +360,11 @@ export function ContentEditor({ media, author, rubrics, defaultHashtags }: Props
               {!photos.length && <span className="block text-[13px] text-amber-700">Butuh minimal satu foto.</span>}
             </span>
           </label>
-          <label className="mt-4 block text-[13px] font-medium text-foreground/60">
+          <label className="mt-4 block text-[13px] font-medium text-foreground/70">
             Caption
-            <textarea value={caption} onChange={(e) => setCaption(e.target.value)} rows={7} placeholder="Caption dibuat AI bersama tulisan." className={cn(field, "mt-1.5 resize-y text-[14px]")} />
+            <textarea value={caption} onChange={(e) => setCaption(e.target.value)} rows={7} placeholder="Caption Instagram (dibuat AI bersama draf, atau tulis sendiri)." className={cn(field, "mt-1.5 resize-y text-[14px]")} />
           </label>
-          <label className="mt-3 block text-[13px] font-medium text-foreground/60">
+          <label className="mt-3 block text-[13px] font-medium text-foreground/70">
             Hashtag
             <input value={hashtags} onChange={(e) => setHashtags(e.target.value)} className={cn(field, "mt-1.5 py-2.5 text-[14px]")} />
           </label>
@@ -345,7 +383,7 @@ export function ContentEditor({ media, author, rubrics, defaultHashtags }: Props
           <Button onClick={() => submit("draft")} disabled={pending} variant="ghost" className="h-11 w-full">
             Simpan draf
           </Button>
-          {isWriter && <p className="pt-1 text-[13px] text-foreground/60">Tulisanmu terbit setelah diperiksa tim Humas.</p>}
+          {isWriter && <p className="pt-1 text-[13px] text-foreground/65">Tulisanmu terbit setelah diperiksa tim Humas.</p>}
         </section>
       </aside>
     </div>

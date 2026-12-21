@@ -13,6 +13,7 @@
  */
 
 import { HASHTAG_BLOCK } from "@/lib/fixtures/contents";
+import { aiConfigured, generate } from "./gemini";
 import type { CaptionStyle, ContentRubric } from "@/lib/data/types";
 import { defaultBrandingConfig } from "@/lib/data/types";
 
@@ -254,27 +255,17 @@ function mockCompose(req: CaptionRequest, opts: ComposeOpts): CaptionResult {
 }
 
 /**
- * Try calling Gemini 2.0 Flash via @google/genai. Returns null on
+ * Try calling Gemini (lihat ./gemini). Returns null on
  * any error (network, quota, parse failure) so the caller can fall back.
  */
 async function callGemini(
   req: CaptionRequest,
   opts: ComposeOpts,
 ): Promise<CaptionResult | null> {
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) return null;
+  if (!aiConfigured()) return null;
 
   try {
-    const { GoogleGenAI } = await import("@google/genai");
-    const ai = new GoogleGenAI({ apiKey: key });
-    const result = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: buildPrompt(req, { signature: opts.signature, orgName: opts.orgName }),
-      config: {
-        responseMimeType: "application/json",
-      },
-    });
-    const text = result.text ?? "";
+    const text = await generate(buildPrompt(req, { signature: opts.signature, orgName: opts.orgName }), { json: true });
     const parsed = JSON.parse(text) as {
       caption?: string;
       alternatives?: string[];
