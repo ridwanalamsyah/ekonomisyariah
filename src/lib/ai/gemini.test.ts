@@ -27,10 +27,10 @@ test("rankModels: tanpa daftar dari Google memakai cadangan statis", () => {
   assert.ok(r.length >= 3);
 });
 
-test("thinkingFor: rendah untuk 3.x, nol untuk 2.5, kosong untuk lite", async () => {
+test("thinkingFor: bawaan untuk 3.x, nol untuk 2.5, kosong untuk lite", async () => {
   const { thinkingFor } = await import("./gemini");
-  assert.deepEqual(thinkingFor("gemini-3.7-flash"), { thinkingLevel: "LOW" });
-  assert.deepEqual(thinkingFor("gemini-flash-latest"), { thinkingLevel: "LOW" });
+  assert.equal(thinkingFor("gemini-3.7-flash"), undefined);
+  assert.equal(thinkingFor("gemini-flash-latest"), undefined);
   assert.deepEqual(thinkingFor("gemini-2.5-flash"), { thinkingBudget: 0 });
   assert.equal(thinkingFor("gemini-3-flash-lite"), undefined);
 });

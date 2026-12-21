@@ -105,15 +105,15 @@ function friendly(err: unknown): Error {
 type Contents = string | { role: string; parts: object[] }[];
 
 /**
- * Model generasi 3+ "berpikir" dulu sebelum menjawab; untuk menulis artikel
- * itu bisa memakan >60 detik dan melewati batas fungsi Vercel. Pikiran dibuat
- * rendah agar jawaban cepat; 2.x memakai anggaran 0.
+ * Gemini 2.5 "berpikir" dulu sebelum menjawab; anggaran 0 membuatnya cepat
+ * untuk menulis artikel tanpa melewati batas fungsi Vercel 60 detik.
  */
 export function thinkingFor(model: string): Record<string, unknown> | undefined {
-  if (/lite/i.test(model)) return undefined;
+  // Di produksi, pengaturan thinkingLevel membuat model 3.x menggantung;
+  // 3.x dibiarkan bawaan (permintaan berlapis menangani yang lambat).
+  if (/lite/i.test(model) || /latest/.test(model)) return undefined;
   const v = version(model);
-  if (v >= 3 || /latest/.test(model)) return { thinkingLevel: "LOW" };
-  if (v >= 2.5) return { thinkingBudget: 0 };
+  if (v >= 2.5 && v < 3) return { thinkingBudget: 0 };
   return undefined;
 }
 
@@ -225,7 +225,10 @@ export async function generate(
           running.delete(model);
           failures.push(`${model}: ok ${Date.now() - t0}ms`);
           // Model yang dijalankan lebih dulu tapi kalah cepat: taruh di belakang.
-          for (const slow of running.keys()) bench(slow);
+          for (const slow of running.keys()) {
+            bench(slow);
+            failures.push(`${slow}: dibatalkan (kalah cepat)`);
+          }
           lastGood = model;
           finish(() => resolve(text));
         },
