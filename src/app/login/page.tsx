@@ -48,10 +48,8 @@ function LoginInner() {
   const params = useSearchParams();
   // Google adalah cara masuk utama. Kata sandi hanya cadangan (mis. akun tanpa Google).
   const [showEmail, setShowEmail] = useState(params.get("error") === "CredentialsSignin");
-  // Auth.js mengembalikan ?error=CredentialsSignin saat email/kata sandi tidak cocok.
-  const [error, setError] = useState<string | null>(
-    params.get("error") === "CredentialsSignin" ? "Email atau kata sandi salah." : null,
-  );
+  // Auth.js mengembalikan ?error=<kode> saat masuk gagal; tampilkan pesan yang jelas.
+  const [error, setError] = useState<string | null>(loginErrorMessage(params.get("error")));
   const callbackUrl = params.get("callbackUrl") || "/dashboard";
   const reduce = useReducedMotion();
 
@@ -194,4 +192,15 @@ function LoginInner() {
       </motion.div>
     </main>
   );
+}
+
+/** Pesan ramah untuk kode ?error= dari Auth.js. */
+function loginErrorMessage(code: string | null): string | null {
+  if (!code) return null;
+  if (code === "CredentialsSignin") return "Email atau kata sandi salah.";
+  if (code === "OAuthAccountNotLinked")
+    return "Masih ada sesi akun lain di browser ini. Silakan coba masuk dengan Google sekali lagi.";
+  if (code === "AccessDenied") return "Akun ini tidak diizinkan masuk.";
+  if (code === "Configuration") return "Login sedang bermasalah di server. Coba lagi beberapa menit lagi.";
+  return "Gagal masuk. Silakan coba lagi.";
 }
