@@ -119,8 +119,12 @@ export function thinkingFor(model: string): Record<string, unknown> | undefined 
 
 /** Batas total satu permintaan AI; di bawah maxDuration 60 detik Vercel. */
 const DEADLINE_MS = 50_000;
-/** Batas per model: model yang lambat ditinggal agar model lain sempat dicoba. */
-const ATTEMPT_MS = 22_000;
+/**
+ * Permintaan berlapis: bila model pertama belum menjawab setelah sekian detik,
+ * model berikutnya ikut dijalankan; jawaban tercepat dipakai, sisanya dibatalkan.
+ * Ini menghindari satu model yang sedang lambat menghabiskan seluruh waktu.
+ */
+const HEDGE_MS = 12_000;
 /** Model yang baru saja lambat/sibuk, ditaruh paling belakang selama 30 menit. */
 const benched = new Map<string, number>();
 function bench(model: string) {
@@ -133,9 +137,34 @@ function order(list: string[]): string[] {
   return [...list.filter((m) => !isBenched(m)), ...list.filter(isBenched)];
 }
 
+const GONE = /not found|no longer available|is not supported|not available/i;
+const BUSY = /overloaded|unavailable|RESOURCE_EXHAUSTED|deadline/i;
+const timeoutError = () => Object.assign(new Error("timeout"), { status: 504 });
+
+type GenAI = InstanceType<typeof import("@google/genai").GoogleGenAI>;
+
+async function callModel(ai: GenAI, model: string, contents: Contents, json: boolean, signal: AbortSignal) {
+  const base = json ? { responseMimeType: "application/json" } : {};
+  const thinking = thinkingFor(model);
+  try {
+    const res = await ai.models.generateContent({
+      model,
+      contents,
+      config: { ...base, ...(thinking ? { thinkingConfig: thinking } : {}), abortSignal: signal },
+    });
+    return (res.text ?? "").trim();
+  } catch (err) {
+    // Model tidak mengenal pengaturan "thinking": ulangi tanpa itu.
+    const { code, text } = statusOf(err);
+    if (!thinking || code !== 400 || !/thinking/i.test(text)) throw err;
+    const res = await ai.models.generateContent({ model, contents, config: { ...base, abortSignal: signal } });
+    return (res.text ?? "").trim();
+  }
+}
+
 export async function generate(
   contents: Contents,
-  opts: { json?: boolean; attemptMs?: number } = {},
+  opts: { json?: boolean; hedgeMs?: number } = {},
 ): Promise<string> {
   const key = apiKey();
   if (!key)
@@ -144,70 +173,81 @@ export async function generate(
     );
   const { GoogleGenAI } = await import("@google/genai");
   const ai = new GoogleGenAI({ apiKey: key });
-  const started = Date.now();
-  let lastErr: unknown = null;
-  let busyErr: unknown = null;
-  failures = [];
   const queue = order((await models()).slice(0, 8));
-  for (const [i, model] of queue.entries()) {
-    const total = DEADLINE_MS - (Date.now() - started);
-    if (total < 4000) break;
-    // Model terakhir dalam antrean boleh memakai seluruh sisa waktu.
-    const left = i === queue.length - 1 ? total : Math.min(total, opts.attemptMs ?? ATTEMPT_MS);
-    let thinking = thinkingFor(model);
-    try {
-      let res;
-      try {
-        res = await ai.models.generateContent({
-          model,
-          contents,
-          config: {
-            ...(opts.json ? { responseMimeType: "application/json" } : {}),
-            ...(thinking ? { thinkingConfig: thinking } : {}),
-            abortSignal: AbortSignal.timeout(left),
-          },
-        });
-      } catch (err) {
-        // Model tidak mengenal pengaturan "thinking": ulangi tanpa itu.
-        const { code, text } = statusOf(err);
-        if (!thinking || code !== 400 || !/thinking/i.test(text)) throw err;
-        thinking = undefined;
-        res = await ai.models.generateContent({
-          model,
-          contents,
-          config: {
-            ...(opts.json ? { responseMimeType: "application/json" } : {}),
-            abortSignal: AbortSignal.timeout(Math.max(3000, Math.min(left, DEADLINE_MS - (Date.now() - started)))),
-          },
-        });
+  const hedge = opts.hedgeMs ?? HEDGE_MS;
+  failures = [];
+
+  return new Promise<string>((resolve, reject) => {
+    const running = new Map<string, AbortController>();
+    let next = 0;
+    let done = false;
+    let lastErr: unknown = null;
+    let busyErr: unknown = null;
+    let hedgeTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const finish = (fn: () => void) => {
+      if (done) return;
+      done = true;
+      clearTimeout(hedgeTimer);
+      clearTimeout(deadline);
+      for (const ctl of running.values()) ctl.abort();
+      fn();
+    };
+    const deadline = setTimeout(() => {
+      for (const m of running.keys()) {
+        bench(m);
+        failures.push(`${m}: lambat`);
       }
-      lastGood = model;
-      return (res.text ?? "").trim();
-    } catch (err) {
-      lastErr = err;
-      const { code, text } = statusOf(err);
-      failures.push(`${model}: ${code || "?"}`);
-      // Model pensiun / tidak dikenal / tidak tersedia untuk kunci ini: coba berikutnya.
-      if (code === 404 || /not found|no longer available|is not supported|not available/i.test(text)) continue;
-      console.error("[ai] gagal", model, code, text.slice(0, 300));
-      if (/abort|timeout|timed out/i.test(text) || /TimeoutError|AbortError/.test((err as Error)?.name ?? "")) {
-        busyErr = Object.assign(new Error("timeout"), { status: 504 });
-        bench(model);
-        continue;
-      }
-      // Sibuk/kuota/gangguan pada satu model: model lain sering masih bisa dipakai.
-      if (code === 429 || code >= 500 || /overloaded|unavailable|RESOURCE_EXHAUSTED|deadline/i.test(text)) {
-        busyErr = err;
-        bench(model);
-        continue;
-      }
-      throw friendly(err);
-    }
-  }
-  if (busyErr) throw friendly(busyErr);
-  if (!lastErr) throw friendly(Object.assign(new Error("timeout"), { status: 504 }));
-  console.error("[ai] semua model gagal", statusOf(lastErr).text.slice(0, 300));
-  throw new Error("Model AI tidak tersedia untuk kunci ini. Isi GEMINI_MODEL di Vercel dengan model Gemini yang aktif.");
+      finish(() => reject(friendly(timeoutError())));
+    }, DEADLINE_MS);
+
+    const giveUpIfIdle = () => {
+      if (done || running.size > 0 || next < queue.length) return;
+      if (busyErr) return finish(() => reject(friendly(busyErr)));
+      console.error("[ai] semua model gagal", statusOf(lastErr).text.slice(0, 300));
+      finish(() =>
+        reject(new Error("Model AI tidak tersedia untuk kunci ini. Isi GEMINI_MODEL di Vercel dengan model Gemini yang aktif.")),
+      );
+    };
+
+    const launch = () => {
+      if (done) return;
+      if (next >= queue.length) return giveUpIfIdle();
+      const model = queue[next++];
+      const ctl = new AbortController();
+      running.set(model, ctl);
+      const t0 = Date.now();
+      clearTimeout(hedgeTimer);
+      hedgeTimer = setTimeout(launch, hedge);
+      callModel(ai, model, contents, Boolean(opts.json), ctl.signal).then(
+        (text) => {
+          if (done) return;
+          running.delete(model);
+          failures.push(`${model}: ok ${Date.now() - t0}ms`);
+          // Model yang dijalankan lebih dulu tapi kalah cepat: taruh di belakang.
+          for (const slow of running.keys()) bench(slow);
+          lastGood = model;
+          finish(() => resolve(text));
+        },
+        (err) => {
+          if (done) return;
+          running.delete(model);
+          lastErr = err;
+          const { code, text } = statusOf(err);
+          failures.push(`${model}: ${code || "?"} ${Date.now() - t0}ms`);
+          if (code === 404 || GONE.test(text)) return launch();
+          console.error("[ai] gagal", model, code, text.slice(0, 300));
+          if (code === 429 || code >= 500 || BUSY.test(text)) {
+            busyErr = err;
+            bench(model);
+            return launch();
+          }
+          finish(() => reject(friendly(err)));
+        },
+      );
+    };
+    launch();
+  });
 }
 
 /**
@@ -222,8 +262,8 @@ export async function aiHealth(): Promise<Health> {
   if (health && Date.now() - health.at < (health.value.ok ? 30 * 60_000 : 60_000)) return health.value;
   let value: Health;
   try {
-    const text = await generate("Balas hanya dengan kata: OK", { attemptMs: 12_000 });
-    value = { ok: /ok/i.test(text), model: lastGood };
+    const text = await generate("Balas hanya dengan kata: OK", { hedgeMs: 5_000 });
+    value = { ok: /ok/i.test(text), model: lastGood, tried: failures.slice(0, 8) };
   } catch (err) {
     value = { ok: false, model: null, error: err instanceof Error ? err.message : "gagal", tried: failures.slice(0, 8) };
   }
