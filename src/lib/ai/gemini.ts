@@ -16,6 +16,8 @@ const STATIC_FALLBACK = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-3-fl
 
 let discovered: { at: number; models: string[] } | null = null;
 let lastGood: string | null = null;
+/** Ringkasan kegagalan terakhir per model (tanpa rahasia) untuk diagnosis di /api/auth/health. */
+let failures: string[] = [];
 
 function apiKey() {
   return process.env.GEMINI_API_KEY?.trim() || "";
@@ -109,7 +111,9 @@ export async function generate(contents: Contents, opts: { json?: boolean } = {}
   const { GoogleGenAI } = await import("@google/genai");
   const ai = new GoogleGenAI({ apiKey: key });
   let lastErr: unknown = null;
-  for (const model of (await models()).slice(0, 6)) {
+  let busyErr: unknown = null;
+  failures = [];
+  for (const model of (await models()).slice(0, 8)) {
     try {
       const res = await ai.models.generateContent({
         model,
@@ -121,12 +125,20 @@ export async function generate(contents: Contents, opts: { json?: boolean } = {}
     } catch (err) {
       lastErr = err;
       const { code, text } = statusOf(err);
+      failures.push(`${model}: ${code || "?"}`);
       // Model pensiun / tidak dikenal / tidak tersedia untuk kunci ini: coba berikutnya.
       if (code === 404 || /not found|no longer available|is not supported|not available/i.test(text)) continue;
       console.error("[ai] gagal", model, code, text.slice(0, 300));
+      // Sibuk/kuota/gangguan pada satu model: model lain sering masih bisa dipakai.
+      if (code === 429 || code >= 500 || /overloaded|unavailable|RESOURCE_EXHAUSTED|deadline/i.test(text)) {
+        busyErr = err;
+        if (lastGood === model) lastGood = null;
+        continue;
+      }
       throw friendly(err);
     }
   }
+  if (busyErr) throw friendly(busyErr);
   console.error("[ai] semua model gagal", statusOf(lastErr).text.slice(0, 300));
   throw new Error("Model AI tidak tersedia untuk kunci ini. Isi GEMINI_MODEL di Vercel dengan model Gemini yang aktif.");
 }
@@ -135,16 +147,18 @@ export async function generate(contents: Contents, opts: { json?: boolean } = {}
  * Cek kesehatan AI untuk /api/auth/health: satu permintaan sangat kecil ke
  * Gemini, hasilnya disimpan 30 menit supaya tidak membebani kuota.
  */
-let health: { at: number; value: { ok: boolean; model: string | null; error?: string } } | null = null;
-export async function aiHealth(): Promise<{ ok: boolean; model: string | null; error?: string }> {
+let health: { at: number; value: Health } | null = null;
+type Health = { ok: boolean; model: string | null; error?: string; tried?: string[] };
+export async function aiHealth(): Promise<Health> {
   if (!aiConfigured()) return { ok: false, model: null, error: "GEMINI_API_KEY kosong" };
-  if (health && Date.now() - health.at < 30 * 60_000) return health.value;
-  let value: { ok: boolean; model: string | null; error?: string };
+  // Hasil sukses disimpan 30 menit; kegagalan hanya 1 menit agar cepat pulih.
+  if (health && Date.now() - health.at < (health.value.ok ? 30 * 60_000 : 60_000)) return health.value;
+  let value: Health;
   try {
     const text = await generate("Balas hanya dengan kata: OK");
     value = { ok: /ok/i.test(text), model: lastGood };
   } catch (err) {
-    value = { ok: false, model: null, error: err instanceof Error ? err.message : "gagal" };
+    value = { ok: false, model: null, error: err instanceof Error ? err.message : "gagal", tried: failures.slice(0, 8) };
   }
   health = { at: Date.now(), value };
   return value;
